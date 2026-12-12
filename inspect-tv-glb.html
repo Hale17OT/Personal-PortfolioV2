@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TV inspector</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}#app{position:fixed;inset:0}#log{position:fixed;top:0;left:0;max-width:50vw;max-height:100vh;overflow:auto;background:#000c;color:#ddd;font:11px monospace;padding:8px;white-space:pre;z-index:9}</style>
+</head>
+<body>
+<div id="app"></div>
+<pre id="log">loading…</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.getElementById('app').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a1a);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.01, 100);
+scene.add(new THREE.AmbientLight(0xffffff, 2.2));
+const d1 = new THREE.DirectionalLight(0xffeedd, 3); d1.position.set(3,5,4); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0x99bbff, 1.5); d2.position.set(-4,2,-3); scene.add(d2);
+
+const group = new THREE.Group(); scene.add(group);
+new GLTFLoader().load('/models/crt_tv_1990.glb', (gltf) => {
+  const model = gltf.scene;
+  model.scale.setScalar(1);
+  group.add(model);
+  group.updateMatrixWorld(true);
+  const rows = [];
+  const boxAll = new THREE.Box3();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const b = new THREE.Box3().setFromObject(o);
+    boxAll.union(b);
+    if (o.name === 'Screen' || o.name === 'Front_buttons' || o.name === 'Front_section' || o.name === 'rear_section' || o.name === 'AV_front' || o.name === 'Logo') {
+      const s = b.getSize(new THREE.Vector3());
+      const c = b.getCenter(new THREE.Vector3());
+      rows.push({name:o.name, center:c.toArray().map(n=>+n.toFixed(3)), size:s.toArray().map(n=>+n.toFixed(3)), min:b.min.toArray().map(n=>+n.toFixed(3)), max:b.max.toArray().map(n=>+n.toFixed(3))});
+    }
+  });
+  const size = boxAll.getSize(new THREE.Vector3());
+  const c = boxAll.getCenter(new THREE.Vector3());
+  window.__INFO = { size: size.toArray(), center: c.toArray(), min: boxAll.min.toArray(), max: boxAll.max.toArray(), rows };
+  document.getElementById('log').textContent = JSON.stringify(window.__INFO, null, 1);
+  document.title = 'tv-loaded';
+  // center model
+  model.position.sub(c);
+  const maxDim = Math.max(size.x, size.y, size.z);
+  camera.position.set(0, 0, maxDim * 1.7);
+  camera.lookAt(0,0,0);
+  renderer.render(scene, camera);
+  window.__setCam = (x,y,z) => { camera.position.set(x,y,z); camera.lookAt(0,0,0); renderer.render(scene,camera); };
+  window.__rot = (r) => { group.rotation.y = r; renderer.render(scene,camera); };
+}, undefined, (e) => { document.getElementById('log').textContent = 'ERR '+e; document.title='tv-error'; });
+</script>
+</body>
+</html>
