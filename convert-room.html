@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Room converter</title>
+<style>html,body{margin:0;background:#111;color:#eee;font:12px monospace}#log{position:fixed;inset:0;padding:12px;overflow:auto;white-space:pre-wrap}</style>
+</head>
+<body>
+<pre id="log">loading…</pre>
+<script type="module">
+import * as THREE from 'three';
+import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+
+const log = document.getElementById('log');
+const write = (s) => { log.textContent += '\n' + s; };
+
+const loader = new ColladaLoader();
+loader.load('/models/living-room/model.dae', async (collada) => {
+  const root = collada.scene;
+  const removed = [];
+  const lines = [];
+
+  // Remove the piano assembly wrapper (ske1895 contains piano + bench + metronome)
+  root.traverse((o) => {
+    if (o.parent && o.parent.parent === root && o.name === 'instance_0') removed.push(o);
+  });
+  for (const o of removed) {
+    o.parent.remove(o);
+    write('removed piano wrapper: ' + o.name);
+  }
+
+  // Remove SketchUp edge-only line overlays
+  root.traverse((o) => { if (o.type === 'LineSegments' || o.type === 'Line') lines.push(o); });
+  for (const o of lines) {
+    o.parent?.remove(o);
+    o.geometry?.dispose?.();
+    if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose?.()); else o.material?.dispose?.();
+  }
+  write('removed line overlays: ' + lines.length);
+
+  // Remove cameras saved in the asset
+  const cams = [];
+  root.traverse((o) => { if (o.isCamera) cams.push(o); });
+  for (const c of cams) c.parent?.remove(c);
+  write('removed cameras: ' + cams.length);
+
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        m.side = THREE.FrontSide;
+        m.needsUpdate = true;
+      }
+    }
+  });
+
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  write('bounds after strip: ' + JSON.stringify({ min: box.min.toArray(), max: box.max.toArray(), size: box.getSize(new THREE.Vector3()).toArray() }));
+
+  // Wait for all Collada textures to finish decoding before export
+  const pending = [];
+  root.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) {
+        const t = m?.[key];
+        if (t?.image && typeof t.image === 'object') {
+          if (t.image.complete === false) pending.push(new Promise((res) => { t.image.onload = res; t.image.onerror = res; }));
+          else if (t.image.decode) pending.push(t.image.decode().catch(() => {}));
+        }
+      }
+    }
+  });
+  await Promise.all(pending);
+  await new Promise((r) => setTimeout(r, 1500));
+  write('textures settled: ' + pending.length);
+
+  const exporter = new GLTFExporter();
+  exporter.parse(
+    root,
+    (result) => {
+      const blob = result instanceof Blob ? result : new Blob([result], { type: 'model/gltf-binary' });
+      const reader = new FileReader();
+      reader.onload = () => {
+        window.__GLB_BASE64 = String(reader.result).split(',')[1];
+        write('GLB ready, bytes=' + blob.size);
+        document.title = 'converted';
+      };
+      reader.readAsDataURL(blob);
+    },
+    (err) => { write('EXPORT ERROR ' + err); document.title = 'error'; },
+    { binary: true, onlyVisible: true, maxTextureSize: 2048, truncateDrawRange: false }
+  );
+}, (p) => { /* progress */ }, (e) => { write('LOAD ERROR ' + (e?.message || e)); document.title = 'error'; });
+</script>
+</body>
+</html>
