@@ -1,0 +1,3 @@
+# Official Graphify-Labs CLI; SQL parser covers infra/db/schema.
+# Python 3.12 is isolated under .tools/graphify; no app dependencies change.
+graphifyy[sql]==0.9.111

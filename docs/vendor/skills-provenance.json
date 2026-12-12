@@ -1,0 +1,247 @@
+{
+    "generatedAt":  "2026-11-18",
+    "totalSkills":  20,
+    "validatedWith":  "skill-creator/scripts/quick_validate.py",
+    "validationFailures":  0,
+    "skills":  [
+                   {
+                       "name":  "create-adaptable-composable",
+                       "agentsPath":  ".agents/skills/create-adaptable-composable/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/create-adaptable-composable/SKILL.md",
+                       "skillMdSha256":  "ae483774090cdd20529761ae5dfd0fe08b71675fd4d054a2363b3ee639846a8b",
+                       "provenance":  {
+                                          "localNormalization":  "Frontmatter normalized for strict SKILL.md schema validation",
+                                          "upstreamPath":  "skills/create-adaptable-composable",
+                                          "upstreamCommit":  "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+                                          "upstreamRepo":  "vuejs-ai/skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "frontend-design",
+                       "agentsPath":  ".agents/skills/frontend-design/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/frontend-design/SKILL.md",
+                       "skillMdSha256":  "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/frontend-design",
+                                          "upstreamCommit":  "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+                                          "upstreamRepo":  "anthropics/skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "graphify",
+                       "agentsPath":  ".agents/skills/graphify/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/graphify/SKILL.md",
+                       "skillMdSha256":  "7511352c4cf6da3647462516de41e99a4be53d9ea106fd2e6fadf0bafb9740b0",
+                       "provenance":  {
+                                          "source":  "graphifyy==0.9.111 (.codex/skills/graphify)",
+                                          "upstreamRepo":  "Graphify-Labs/graphify",
+                                          "kind":  "local-generated"
+                                      }
+                   },
+                   {
+                       "name":  "investigate-codebase",
+                       "agentsPath":  ".agents/skills/investigate-codebase/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/investigate-codebase/SKILL.md",
+                       "skillMdSha256":  "68c773acbf76f0b4b84a91533db8767650a13a942f86e7da942c9329303d0c89",
+                       "provenance":  {
+                                          "source":  "C:/Users/Hallelujah Abdissa/.codex/skills/investigate-codebase",
+                                          "upstreamRepo":  "openai/skills",
+                                          "kind":  "local"
+                                      }
+                   },
+                   {
+                       "name":  "playwright",
+                       "agentsPath":  ".agents/skills/playwright/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/playwright/SKILL.md",
+                       "skillMdSha256":  "c52cc95125b720cdc3c9829b0294c2752d4ae9b85a5282aa153da8bba929af87",
+                       "provenance":  {
+                                          "source":  "C:/Users/Hallelujah Abdissa/.codex/skills/playwright",
+                                          "upstreamRepo":  "openai/skills",
+                                          "kind":  "local"
+                                      }
+                   },
+                   {
+                       "name":  "pstack",
+                       "agentsPath":  ".agents/skills/pstack/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/pstack/SKILL.md",
+                       "skillMdSha256":  "61e4f88322d643bb2116edfcc098e41b6e9d5dc6bdae8f94c4ccea4aa6362979",
+                       "provenance":  {
+                                          "upstreamCommit":  "e1cc03121a0e71129a4fb730d7c5528a0a3e43c8",
+                                          "source":  "C:/Users/Hallelujah Abdissa/.codex/skills/pstack",
+                                          "upstreamRepo":  "cursor/plugins/pstack",
+                                          "kind":  "local"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-animation",
+                       "agentsPath":  ".agents/skills/threejs-animation/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-animation/SKILL.md",
+                       "skillMdSha256":  "0ab1b79cb977a1b5b03b247f9ef677acc76c3ee80d42904afb1b66838a19c481",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-animation",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-asset-pipeline",
+                       "agentsPath":  ".agents/skills/threejs-asset-pipeline/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-asset-pipeline/SKILL.md",
+                       "skillMdSha256":  "25ca0a26ce01a1151c6757757569ef7bea56bc1af77b216c386c136060e5952d",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-asset-pipeline",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-fundamentals",
+                       "agentsPath":  ".agents/skills/threejs-fundamentals/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-fundamentals/SKILL.md",
+                       "skillMdSha256":  "cb6a0db8f05bb7d8196cad0ca6ae245e2baec53da4675e1b94be4fa735ed8a09",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-fundamentals",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-geometry",
+                       "agentsPath":  ".agents/skills/threejs-geometry/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-geometry/SKILL.md",
+                       "skillMdSha256":  "c29c1568cb56e902999b6a50316cd5079c53ee620138148897d269e9716e8da7",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-geometry",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-interaction",
+                       "agentsPath":  ".agents/skills/threejs-interaction/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-interaction/SKILL.md",
+                       "skillMdSha256":  "46f60f3235aa11f2b89320cc2fb5b0adc167f3e8f0c717ba60ad1b006b41621f",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-interaction",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-lighting",
+                       "agentsPath":  ".agents/skills/threejs-lighting/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-lighting/SKILL.md",
+                       "skillMdSha256":  "f12faf79625a7f42952124a5456d338e8399a65e16326c1a6a3239aa8e5ce489",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-lighting",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-loaders",
+                       "agentsPath":  ".agents/skills/threejs-loaders/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-loaders/SKILL.md",
+                       "skillMdSha256":  "ddf6ed2d7dfc809ce722482541fe88af7d349cd8066a4617fabaea865a2a831d",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-loaders",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-materials",
+                       "agentsPath":  ".agents/skills/threejs-materials/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-materials/SKILL.md",
+                       "skillMdSha256":  "7d17cefac80196f3dd5068e2042e66244073925d24a55b7ca77534d594c5bc81",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-materials",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-performance",
+                       "agentsPath":  ".agents/skills/threejs-performance/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-performance/SKILL.md",
+                       "skillMdSha256":  "dacbf6a43ed280bdfcda2ce9fcf7a3f0ae54c25ed264e62f6e9a0117d6534285",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-performance",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-postprocessing",
+                       "agentsPath":  ".agents/skills/threejs-postprocessing/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-postprocessing/SKILL.md",
+                       "skillMdSha256":  "0063f5f544215748ed666d878f1d69112094e662792228445a3ab9a56d209fb1",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-postprocessing",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-shaders",
+                       "agentsPath":  ".agents/skills/threejs-shaders/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-shaders/SKILL.md",
+                       "skillMdSha256":  "8dc55ed6cc348abaad60851ae9f3f5ebcc6e3027dd7f7a55acc1832c73f11bca",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-shaders",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "threejs-textures",
+                       "agentsPath":  ".agents/skills/threejs-textures/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/threejs-textures/SKILL.md",
+                       "skillMdSha256":  "43b4fde95cf9fe42b05f38fe6a6c6d5f36eb062cb15b3fd21a0eed376a5d1d9b",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/threejs-textures",
+                                          "upstreamCommit":  "0e181866f095b5f06d005133876e926515390d95",
+                                          "upstreamRepo":  "CloudAI-X/threejs-skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "vue-best-practices",
+                       "agentsPath":  ".agents/skills/vue-best-practices/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/vue-best-practices/SKILL.md",
+                       "skillMdSha256":  "6d74e362a624666060a7b3e8659f6ab42ef28141493f09efbe630d84dcaa5f19",
+                       "provenance":  {
+                                          "localNormalization":  "Frontmatter normalized for strict SKILL.md schema validation",
+                                          "upstreamPath":  "skills/vue-best-practices",
+                                          "upstreamCommit":  "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+                                          "upstreamRepo":  "vuejs-ai/skills",
+                                          "kind":  "foreign"
+                                      }
+                   },
+                   {
+                       "name":  "webapp-testing",
+                       "agentsPath":  ".agents/skills/webapp-testing/SKILL.md",
+                       "geminiMirrorPath":  ".gemini/skills/webapp-testing/SKILL.md",
+                       "skillMdSha256":  "51b7349e77ec63b7744a6f63647e7566a0b4d2e301121cc10e8c2113af6556a2",
+                       "provenance":  {
+                                          "upstreamPath":  "skills/webapp-testing",
+                                          "upstreamCommit":  "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+                                          "upstreamRepo":  "anthropics/skills",
+                                          "kind":  "foreign"
+                                      }
+                   }
+               ]
+}

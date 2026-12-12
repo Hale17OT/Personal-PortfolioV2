@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pstack"
+  short_description: "Architecture, verified coding, and evidence-based review"
+  default_prompt: "Use $pstack to complete this coding task with appropriate architecture and verification."

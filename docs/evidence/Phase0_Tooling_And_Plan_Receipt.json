@@ -1,0 +1,67 @@
+{
+  "phase": "Phase 0 — Tooling, Graphify, Skills & Master Phased Plan (v2.1 Reconciled)",
+  "verifiedAt": "2026-11-18T03:03:00+03:00",
+  "baselineFilesChecked": 195,
+  "applicationCodeMutations": 0,
+  "vueTscExitCode": 0,
+  "graphify": {
+    "package": "graphifyy==0.9.111",
+    "python": ".tools/graphify/Scripts/python.exe (3.12.16)",
+    "nodes": 537,
+    "edges": 719,
+    "communities": 40,
+    "setupIdempotent": true
+  },
+  "skills": {
+    "agentsDirCount": 20,
+    "geminiMirrorCount": 20,
+    "validationFailures": 0
+  },
+  "spatialVerification": {
+    "anchorsChecked": 10,
+    "measuredOpaqueFloorY": 0.0508,
+    "relicProxyRadiusM": 0.20,
+    "cauldronProxyRadiusM": 0.36,
+    "cauldronCenterToWallM": 0.733,
+    "cauldronRearRimToWallM": 0.353,
+    "cauldronRearRimToHearthReliefM": 0.303,
+    "exactFirstHitIdDesktop1440x900": "10/10",
+    "exactFirstHitIdTablet1024x768": "10/10",
+    "exactFirstHitIdPortraitTablet769x900": "10/10",
+    "exactFirstHitIdMobile390x844And320x900": "10/10",
+    "unifiedResponsiveBreakpoint": "<= 768px"
+  },
+  "adversarialReviews": [
+    {
+      "round": 1,
+      "model": "gpt-6.2-astra",
+      "reasoningEffort": "high",
+      "status": "reconciled"
+    },
+    {
+      "round": 2,
+      "model": "gpt-6.2-astra",
+      "reasoningEffort": "high",
+      "status": "reconciled-self-contained",
+      "refinementsApplied": [
+        "Separated shoptr (2.22, 1.10, -2.42) & power-platform (1.78, 1.10, -2.76) with bounded r=0.20m proxies; verified 10/10 exact first-hit ID across all 5 viewports",
+        "Made tracked scripts/verify-compliance.cjs self-sufficient as the mandatory fresh-checkout gate",
+        "Deferred mounting credenza-footprint supports (Hearth, Workbench, Pedestal) to Subphase 3.1 when the walnut credenza retires",
+        "Added explicit frame-0 100% text reveal + stationary SVG Feather Quill assertions under both paused and prefers-reduced-motion in Gates 5 & 6",
+        "Seated floor supports flush on measured interior floor y=0.0508m and aligned all NDC & clearance figures with Three.js r186 measurements"
+      ]
+    }
+  ],
+  "deliverables": [
+    "docs/WIZARDS_LAIR_PLAN.md",
+    "docs/vendor/skills-provenance.json",
+    "docs/evidence/baseline_code_hashes.json",
+    "docs/evidence/Phase0_Tooling_And_Plan_Receipt.json",
+    "scripts/setup-graphify.ps1",
+    "scripts/graphify.ps1",
+    ".graphifyignore",
+    "tools/graphify/requirements.in",
+    "tools/graphify/requirements.lock",
+    "AGENTS.md"
+  ]
+}

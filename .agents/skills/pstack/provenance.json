@@ -1,0 +1,46 @@
+{
+  "upstream": "https://github.com/cursor/plugins",
+  "revision": "e1cc03121a0e71129a4fb730d7c5528a0a3e43c8",
+  "version": "0.15.43",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2026 Lauren Tan",
+  "inputs": [
+    {
+      "path": "pstack/skills/architect/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/architect/SKILL.md",
+      "sha256": "aea83d7aa109eb73402182701b14c289844663ad9c8f959fedbef2df66787ce0"
+    },
+    {
+      "path": "pstack/skills/principle-prove-it-works/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/principle-prove-it-works/SKILL.md",
+      "sha256": "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25"
+    },
+    {
+      "path": "pstack/skills/principle-sequence-verifiable-units/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/principle-sequence-verifiable-units/SKILL.md",
+      "sha256": "ab0cc331cf317c07bb0ed6dd13ee9f618338b36e4e851521977bc5c4a8d429e1"
+    },
+    {
+      "path": "pstack/skills/create-verification-skill/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/create-verification-skill/SKILL.md",
+      "sha256": "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694"
+    },
+    {
+      "path": "pstack/skills/maintain-verification-skill/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/maintain-verification-skill/SKILL.md",
+      "sha256": "515c0eaa054b3f6be1b1fb06f2c2f173c80fddb58bbcac57576f89c479bc68e8"
+    },
+    {
+      "path": "pstack/skills/interrogate/SKILL.md",
+      "url": "https://raw.githubusercontent.com/cursor/plugins/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/interrogate/SKILL.md",
+      "sha256": "3f3c2e9b8cf6b180dba9f32a4aff85e5691b09805232468e37a0ba45437a9984"
+    }
+  ],
+  "adaptation": "Local Codex/T3 instruction adaptation; not a native pstack adapter or full plugin installation. Replaced Cursor metadata, Task/model routing, arena dependencies and global setup with host-compatible workflow. Kept normal automatic invocation. No mandatory publication, monitors, fixed serial-subtask rule, or blanket delegate authority.",
+  "refresh_observation": {
+    "date": "2026-11-17",
+    "main_revision": "60355cffca4545a76e152753d53e72104efab924",
+    "selected_inputs_byte_identical": true
+  },
+  "updates": "Review pinned upstream deltas and license, adapt explicitly, validate source and installed files, then independently review. No automatic upstream execution or updates."
+}
