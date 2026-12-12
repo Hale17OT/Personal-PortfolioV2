@@ -120,15 +120,17 @@ export const LAIR_FRONT_STAGE_POSES = {
 export const LAIR_CAMERA_PRESETS = {
   desktop: {
     id: 'desktop',
-    position: [1.55, 1.56, 1.05],
-    lookAt: [0.35, 1.08, -2.65],
-    fov: 46,
+    position: [0.96, 1.93, 1.66],
+    lookAt: [0.65, 1.51, -2.65],
+    fov: 49,
+    preserveHorizontalFovBelowAspect: 1.32,
+    maxFov: 63,
     pointerParallaxMeters: 0.06,
   },
   tablet: {
     id: 'tablet',
-    position: [1.62, 1.62, 1.35],
-    lookAt: [0.35, 1.08, -2.65],
+    position: [1.04, 1.87, 1.62],
+    lookAt: [0.76, 1.52, -2.65],
     fov: 50,
     preserveHorizontalFovBelowAspect: 1.333,
     maxFov: 68,
@@ -136,10 +138,10 @@ export const LAIR_CAMERA_PRESETS = {
   },
   mobile: {
     id: 'mobile',
-    position: [1.55, 1.68, 1.65],
-    lookAt: [0.68, 1.06, -2.65],
+    position: [1.34, 1.82, 1.54],
+    lookAt: [1.14, 1.57, -2.65],
     fov: 58,
-    maxYawRad: 0.48,
+    maxYawRad: 0.57,
   },
 } as const satisfies Readonly<Record<CameraPresetId, CameraPreset>>;
 

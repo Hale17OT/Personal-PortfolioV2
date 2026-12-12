@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import * as THREE from 'three';
+import { buildCrtCabinet } from '../scene/lairCabinet';
+import { Joinery } from '../scene/lairJoinery';
+import { StaticSurfaces } from '../scene/lairSurfaces';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { disposeSceneResources, mountLairEnvironment } from '../scene/lairEnvironment';
+import {
+  LAIR_BREAKPOINT_MOBILE_MAX, LAIR_BREAKPOINT_TABLET_MAX, LAIR_CAMERA_PRESETS,
+  resolveCameraPresetFov, type CameraPreset,
+} from '../data/lairCatalog';
+import { mountLairLighting } from '../scene/lairLighting';
+import { mountStudyProps } from '../scene/lairProps';
 import type { Project } from '../data/content';
 import { useSound } from '../composables/useSound';
 
@@ -47,22 +56,22 @@ let animationFrameId: number;
 let pmrem: THREE.PMREMGenerator | null = null;
 let environmentTarget: THREE.WebGLRenderTarget | null = null;
 
-let roomRoot: THREE.Object3D | null = null;
+let disposed = false;
+let candles: ReturnType<typeof mountStudyProps>;
+const detachedMaterials: THREE.Material[] = [];
 let tvRoot: THREE.Group | null = null;
 let tvModel: THREE.Object3D | null = null;
 let crtScreenMesh: THREE.Mesh | null = null;
 let screenLight: THREE.PointLight | null = null;
-let pendantLight: THREE.PointLight | null = null;
-let pendantBulb: THREE.Mesh | null = null;
-let practicalSpotLight: THREE.SpotLight | null = null;
-let bulbFilamentMesh: THREE.Mesh | null = null;
-let keyLight: THREE.DirectionalLight | null = null;
+let lighting: ReturnType<typeof mountLairLighting>;
+let sceneSeconds = 0;
+let lastFrame: number | undefined;
 
 const interactiveMeshes: THREE.Object3D[] = [];
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2(0, 0);
 
-// TV assembly placement (room is centred at the origin, floor at y=0)
+// TV assembly placement in the central window bay
 const TV_X = 1.38;
 const TV_Z = -2.96;
 const CREDENZA_TOP = 0.46;
@@ -79,17 +88,20 @@ const TV_NATIVE_YAW = 0.6;
 const TV_SCALE = 0.45;
 
 // Camera framing
-const cameraPos = new THREE.Vector3(2.45, 1.52, 1.5);
-const cameraTargetPos = new THREE.Vector3(2.45, 1.52, 1.5);
-const cameraLookAt = new THREE.Vector3(1.35, 1.06, -2.68);
-const targetLookAt = new THREE.Vector3(1.35, 1.06, -2.68);
-let currentFov = 42;
+let preset: CameraPreset = LAIR_CAMERA_PRESETS.desktop;
+const cameraTargetPos = new THREE.Vector3();
+const targetLookAt = new THREE.Vector3();
+const upAxis = new THREE.Vector3(0, 1, 0);
+const screenTint = new THREE.Color();
+let yaw = 0;
+let drag: { id: number; x: number; y: number; startYaw: number; moved: boolean } | null = null;
 
 // CRT canvas + video state
 let crtCanvas: HTMLCanvasElement | null = null;
 let crtCtx: CanvasRenderingContext2D | null = null;
 let crtTexture: THREE.CanvasTexture | null = null;
 let crtGlassMat: THREE.MeshStandardMaterial | null = null;
+let offFrameDrawn = false;
 let bootStartTime = 0;
 let lastChannelSwitchTime = 0;
 
@@ -183,96 +195,6 @@ function initCrtCanvas() {
 }
 
 // --------------------------------------------------------------------------
-// PROCEDURAL TEXTURES / MATERIALS
-// --------------------------------------------------------------------------
-let walnutTexture: THREE.CanvasTexture | null = null;
-function getWalnutTexture(): THREE.CanvasTexture {
-  if (walnutTexture) return walnutTexture;
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d')!;
-
-  const baseGrad = ctx.createLinearGradient(0, 0, 1024, 0);
-  baseGrad.addColorStop(0, '#2a1810');
-  baseGrad.addColorStop(0.32, '#3d2619');
-  baseGrad.addColorStop(0.66, '#2c1911');
-  baseGrad.addColorStop(1, '#372117');
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, 1024, 1024);
-
-  for (let y = 0; y < 1024; y += 2) {
-    const wave = Math.sin(y * 0.011) * 18 + Math.cos(y * 0.033) * 9;
-    ctx.strokeStyle =
-      y % 9 === 0
-        ? 'rgba(18, 9, 5, 0.72)'
-        : y % 4 === 0
-          ? 'rgba(91, 58, 36, 0.5)'
-          : 'rgba(58, 35, 22, 0.38)';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.moveTo(0, y + wave);
-    ctx.bezierCurveTo(330, y - wave * 0.75, 690, y + wave * 1.15, 1024, y + wave * 0.55);
-    ctx.stroke();
-  }
-
-  walnutTexture = new THREE.CanvasTexture(canvas);
-  walnutTexture.wrapS = THREE.RepeatWrapping;
-  walnutTexture.wrapT = THREE.RepeatWrapping;
-  walnutTexture.colorSpace = THREE.SRGBColorSpace;
-  return walnutTexture;
-}
-
-let slatTexture: THREE.CanvasTexture | null = null;
-function getSlatTexture(): THREE.CanvasTexture {
-  if (slatTexture) return slatTexture;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#120c08';
-  ctx.fillRect(0, 0, 512, 512);
-
-  const slat = 26;
-  const gap = 12;
-  const stride = slat + gap;
-  for (let x = 0; x < 512; x += stride) {
-    const grad = ctx.createLinearGradient(x + gap, 0, x + stride, 0);
-    grad.addColorStop(0, '#3a2415');
-    grad.addColorStop(0.4, '#6a442a');
-    grad.addColorStop(0.72, '#4c2e1c');
-    grad.addColorStop(1, '#22140c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x + gap, 0, slat, 512);
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.1)';
-    ctx.fillRect(x + gap, 0, 1.5, 512);
-  }
-  slatTexture = new THREE.CanvasTexture(canvas);
-  slatTexture.wrapS = THREE.RepeatWrapping;
-  slatTexture.wrapT = THREE.RepeatWrapping;
-  slatTexture.repeat.set(4, 1);
-  slatTexture.colorSpace = THREE.SRGBColorSpace;
-  return slatTexture;
-}
-
-let shadowTexture: THREE.CanvasTexture | null = null;
-function getContactShadowTexture(): THREE.CanvasTexture {
-  if (shadowTexture) return shadowTexture;
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 128);
-  g.addColorStop(0, 'rgba(0,0,0,0.62)');
-  g.addColorStop(0.48, 'rgba(0,0,0,0.34)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
-  shadowTexture = new THREE.CanvasTexture(canvas);
-  return shadowTexture;
-}
-
-// --------------------------------------------------------------------------
 // CRT SCREEN CONTENT (LIVE PROJECT FEEDS + ABOUT ME CHANNEL)
 // --------------------------------------------------------------------------
 function renderCrtScreen(time: number) {
@@ -281,7 +203,10 @@ function renderCrtScreen(time: number) {
   const w = 1280;
   const h = 960;
 
+  if (props.tvState !== 'OFF') offFrameDrawn = false;
   if (props.tvState === 'OFF') {
+    if (offFrameDrawn) return;
+    offFrameDrawn = true;
     ctx.fillStyle = '#060709';
     ctx.fillRect(0, 0, w, h);
     const glassReflect = ctx.createLinearGradient(0, 0, w, h);
@@ -626,301 +551,8 @@ function renderCrtScreen(time: number) {
 }
 
 // --------------------------------------------------------------------------
-// ROOM LOADING / CLEANING / MATERIAL TUNING
+// CRT ASSEMBLY
 // --------------------------------------------------------------------------
-function tuneRoomMaterials(root: THREE.Object3D) {
-  const seen = new Set<string>();
-  root.traverse((o) => {
-    if (!(o as THREE.Mesh).isMesh) return;
-    const mesh = o as THREE.Mesh;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const raw of mats) {
-      const mat = raw as THREE.MeshStandardMaterial;
-      if (!mat || seen.has(mat.uuid)) continue;
-      seen.add(mat.uuid);
-      if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
-      if (mat.color) mat.color.multiplyScalar(0.52);
-      if (typeof mat.roughness === 'number') {
-        mat.roughness = THREE.MathUtils.clamp(mat.roughness + 0.12, 0.42, 0.96);
-      }
-      if (typeof mat.metalness === 'number') mat.metalness = Math.min(mat.metalness, 0.18);
-      mat.envMapIntensity = 0.32;
-      mat.needsUpdate = true;
-    }
-  });
-}
-
-function mergeStaticRoom(root: THREE.Object3D): THREE.Group {
-  root.updateMatrixWorld(true);
-  type Bucket = { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean };
-  const buckets = new Map<string, Bucket>();
-  const multi: THREE.Mesh[] = [];
-
-  root.traverse((o) => {
-    if (!(o as THREE.Mesh).isMesh) return;
-    const mesh = o as THREE.Mesh;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    if (!mats.length || mats.length > 1) {
-      multi.push(mesh);
-      return;
-    }
-    const geo = mesh.geometry;
-    if (!geo?.attributes?.position) return;
-    const signature = [mats[0].uuid, Object.keys(geo.attributes).sort().join('|'), geo.index ? 'i' : 'n'].join('#');
-    if (!buckets.has(signature)) {
-      buckets.set(signature, { mat: mats[0], geos: [], cast: false, receive: false });
-    }
-    const bucket = buckets.get(signature)!;
-    const clone = geo.clone();
-    clone.applyMatrix4(mesh.matrixWorld);
-    bucket.geos.push(clone);
-    bucket.cast = bucket.cast || mesh.castShadow;
-    bucket.receive = bucket.receive || mesh.receiveShadow;
-  });
-
-  const output = new THREE.Group();
-  output.name = 'LivingRoomStatic';
-
-  for (const bucket of buckets.values()) {
-    if (bucket.geos.length === 1) {
-      const mesh = new THREE.Mesh(bucket.geos[0], bucket.mat);
-      mesh.castShadow = bucket.cast;
-      mesh.receiveShadow = bucket.receive;
-      output.add(mesh);
-      continue;
-    }
-    const merged = mergeGeometries(bucket.geos, false);
-    if (merged) {
-      const mesh = new THREE.Mesh(merged, bucket.mat);
-      mesh.castShadow = bucket.cast;
-      mesh.receiveShadow = bucket.receive;
-      output.add(mesh);
-      bucket.geos.forEach((g) => g.dispose());
-    } else {
-      bucket.geos.forEach((g) => {
-        const mesh = new THREE.Mesh(g, bucket.mat);
-        mesh.castShadow = bucket.cast;
-        mesh.receiveShadow = bucket.receive;
-        output.add(mesh);
-      });
-    }
-  }
-
-  for (const mesh of multi) {
-    const clone = mesh.clone();
-    clone.geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-    clone.position.set(0, 0, 0);
-    clone.quaternion.identity();
-    clone.scale.set(1, 1, 1);
-    output.add(clone);
-  }
-
-  return output;
-}
-
-function createLivingRoom(): THREE.Group {
-  const roomGroup = new THREE.Group();
-  roomGroup.name = 'LivingRoom';
-
-  const loader = new GLTFLoader();
-  loader.load(
-    '/models/living-room/living-room.glb',
-    (gltf) => {
-      const root = gltf.scene;
-      root.updateMatrixWorld(true);
-
-      // Safety: remove any residual piano assembly / line overlays / imported cameras.
-      const removals: THREE.Object3D[] = [];
-      root.traverse((o) => {
-        const name = (o.name || '').toLowerCase();
-        if (
-          o.type === 'LineSegments' ||
-          o.type === 'Line' ||
-          (o as THREE.Camera).isCamera ||
-          name.includes('piano') ||
-          name.includes('yamaha') ||
-          name.includes('banketa') ||
-          name.includes('metronomo')
-        ) {
-          removals.push(o);
-        }
-      });
-      for (const o of removals) o.parent?.remove(o);
-
-      // Centre the room at the origin and put the floor exactly at y = 0.
-      const bounds = new THREE.Box3().setFromObject(root);
-      root.position.set(
-        -(bounds.min.x + bounds.max.x) / 2,
-        -bounds.min.y,
-        -(bounds.min.z + bounds.max.z) / 2
-      );
-      root.updateMatrixWorld(true);
-
-      tuneRoomMaterials(root);
-
-      const merged = mergeStaticRoom(root);
-      roomRoot = merged;
-      roomGroup.add(merged);
-      roomReady.value = true;
-    },
-    undefined,
-    (err) => {
-      console.warn('Living room model failed to load; using fallback studio.', err);
-      roomGroup.add(createFallbackRoom());
-      roomReady.value = true;
-    }
-  );
-
-  return roomGroup;
-}
-
-function createFallbackRoom(): THREE.Group {
-  const group = new THREE.Group();
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x231812, roughness: 0.62, metalness: 0.05 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.8 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  group.add(floor);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), wallMat);
-  wall.position.set(0, 3, -3.56);
-  wall.receiveShadow = true;
-  group.add(wall);
-  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), wallMat);
-  backWall.position.set(-3.58, 3, 0);
-  backWall.rotation.y = Math.PI / 2;
-  backWall.receiveShadow = true;
-  group.add(backWall);
-  return group;
-}
-
-// --------------------------------------------------------------------------
-// TV ASSEMBLY: CREDENZA + TELEVISION + MEDIA WALL + CABLE + LIGHTS
-// --------------------------------------------------------------------------
-function createCredenza(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'WalnutCredenza';
-
-  const walnut = new THREE.MeshStandardMaterial({
-    map: getWalnutTexture(),
-    roughness: 0.36,
-    metalness: 0.04,
-    envMapIntensity: 0.4,
-  });
-  const walnutDark = new THREE.MeshStandardMaterial({
-    color: 0x3a2418,
-    roughness: 0.42,
-    metalness: 0.04,
-  });
-  const brass = new THREE.MeshStandardMaterial({
-    color: 0xc9a544,
-    roughness: 0.26,
-    metalness: 0.9,
-    envMapIntensity: 0.7,
-  });
-  const shadowMat = new THREE.MeshBasicMaterial({
-    map: getContactShadowTexture(),
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-  });
-
-  const width = 2.22;
-  const depth = 0.74;
-  const bodyH = 0.295;
-  const legH = 0.135;
-
-  // Contact shadow
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.7, depth + 1.15), shadowMat);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0, 0.006, 0.04);
-  shadow.renderOrder = 1;
-  group.add(shadow);
-
-  // Tapered legs with brass ferrules
-  const legGeo = new THREE.CylinderGeometry(0.036, 0.022, legH, 10);
-  const ferruleGeo = new THREE.CylinderGeometry(0.024, 0.019, 0.03, 10);
-  for (const [x, z] of [
-    [-width / 2 + 0.16, -depth / 2 + 0.12],
-    [width / 2 - 0.16, -depth / 2 + 0.12],
-    [-width / 2 + 0.16, depth / 2 - 0.12],
-    [width / 2 - 0.16, depth / 2 - 0.12],
-  ]) {
-    const leg = new THREE.Mesh(legGeo, walnutDark);
-    leg.position.set(x, legH / 2, z);
-    leg.castShadow = true;
-    group.add(leg);
-    const ferrule = new THREE.Mesh(ferruleGeo, brass);
-    ferrule.position.set(x, 0.015, z);
-    ferrule.castShadow = true;
-    group.add(ferrule);
-  }
-
-  const body = new THREE.Mesh(new RoundedBoxGeometry(width, bodyH, depth, 4, 0.014), walnut);
-  body.position.y = legH + bodyH / 2;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  group.add(body);
-
-  const top = new THREE.Mesh(new RoundedBoxGeometry(width + 0.07, 0.03, depth + 0.05, 4, 0.009), walnut);
-  top.position.y = legH + bodyH + 0.015;
-  top.castShadow = true;
-  top.receiveShadow = true;
-  group.add(top);
-
-  // Two recessed sliding doors with brass pulls
-  const doorMat = new THREE.MeshStandardMaterial({
-    color: 0x2b1a11,
-    roughness: 0.46,
-    metalness: 0.03,
-  });
-  const doorGeo = new THREE.BoxGeometry(width / 2 - 0.12, bodyH - 0.075, 0.018);
-  for (const x of [-width / 4 + 0.01, width / 4 - 0.01]) {
-    const door = new THREE.Mesh(doorGeo, doorMat);
-    door.position.set(x, legH + bodyH / 2, depth / 2 + 0.012);
-    door.castShadow = true;
-    group.add(door);
-    const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.11, 8), brass);
-    pull.rotation.z = Math.PI / 2;
-    pull.position.set(x + (x < 0 ? 0.31 : -0.31), legH + bodyH / 2, depth / 2 + 0.032);
-    group.add(pull);
-  }
-
-  // Thin brass reveal under the top slab
-  const reveal = new THREE.Mesh(new THREE.BoxGeometry(width - 0.05, 0.008, 0.012), brass);
-  reveal.position.set(0, legH + bodyH + 0.002, depth / 2 + 0.005);
-  group.add(reveal);
-
-  group.position.y = 0;
-  return group;
-}
-
-function createMediaWall(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'MediaWall';
-
-  const slatMat = new THREE.MeshStandardMaterial({
-    map: getSlatTexture(),
-    roughness: 0.6,
-    metalness: 0.04,
-    color: 0xc9a17a,
-  });
-
-  const width = 2.26;
-  const height = 2.02;
-  const cx = 0;
-  const wallLocalZ = ROOM_WALL_Z - TV_Z;
-  const panel = new THREE.Mesh(new RoundedBoxGeometry(width, height, 0.055, 3, 0.012), slatMat);
-  panel.position.set(cx, height / 2, wallLocalZ + 0.045);
-  panel.castShadow = true;
-  panel.receiveShadow = true;
-  group.add(panel);
-
-  return group;
-}
-
 function createCableRoute(): THREE.Group {
   const group = new THREE.Group();
   const wallLocalZ = ROOM_WALL_Z - TV_Z;
@@ -929,51 +561,51 @@ function createCableRoute(): THREE.Group {
 
   const coax = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.44, 0.7, -0.3),
-    new THREE.Vector3(-0.78, 0.3, -0.34),
-    new THREE.Vector3(-0.92, 0.06, -0.18),
-    new THREE.Vector3(-0.55, 0.018, 0.18),
-    new THREE.Vector3(0.42, 0.016, 0.3),
-    new THREE.Vector3(1.18, 0.014, 0.16),
+    new THREE.Vector3(-0.78, 0.3, -0.378),
+    new THREE.Vector3(-0.92, 0.082, -0.36),
+    new THREE.Vector3(-0.55, 0.071, 0.18),
+    new THREE.Vector3(0.42, 0.068, 0.3),
+    new THREE.Vector3(1.18, 0.068, 0.16),
   ]);
   const coaxMesh = new THREE.Mesh(new THREE.TubeGeometry(coax, 42, 0.014, 6, false), blackCable);
-  coaxMesh.castShadow = true;
+  coaxMesh.castShadow = false;
   group.add(coaxMesh);
 
   const power = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.42, 0.7, -0.28),
-    new THREE.Vector3(0.58, 0.22, -0.33),
-    new THREE.Vector3(0.9, 0.02, -0.1),
-    new THREE.Vector3(1.48, 0.018, -0.3),
+    new THREE.Vector3(0.58, 0.22, -0.378),
+    new THREE.Vector3(0.9, 0.092, -0.378),
+    new THREE.Vector3(1.18, 0.078, -0.354),
+    new THREE.Vector3(1.19, 0.255, -0.416),
   ]);
   const powerMesh = new THREE.Mesh(new THREE.TubeGeometry(power, 32, 0.011, 6, false), greyCable);
-  powerMesh.castShadow = true;
+  powerMesh.castShadow = false;
   group.add(powerMesh);
 
   // Wall outlet plate
   const plateMat = new THREE.MeshStandardMaterial({ color: 0x221d18, roughness: 0.5, metalness: 0.25 });
   const plate = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.24, 0.018, 2, 0.006), plateMat);
-  plate.position.set(1.48, 0.3, wallLocalZ + 0.02);
+  plate.position.set(1.19, 0.3, wallLocalZ + 0.02);
   group.add(plate);
   for (const y of [0.255, 0.335]) {
     const socket = new THREE.Mesh(
       new THREE.BoxGeometry(0.044, 0.044, 0.006),
       new THREE.MeshStandardMaterial({ color: 0x0a0908, roughness: 0.8 })
     );
-    socket.position.set(1.48, y, wallLocalZ + 0.032);
+    socket.position.set(1.19, y, wallLocalZ + 0.032);
     group.add(socket);
   }
 
   return group;
 }
 
-function createHeroTelevision(): THREE.Group {
+function createHeroTelevision(surfaces: StaticSurfaces): THREE.Group {
   const tv = new THREE.Group();
   tv.name = 'HeroTelevisionAssembly';
   tv.position.set(TV_X, 0, TV_Z);
 
-  // Credenza + media wall + cable route all share the assembly transform.
-  tv.add(createCredenza());
-  tv.add(createMediaWall());
+  // Bake the stationary cabinetry into the room batches. Keep the CRT raycastable.
+  buildCrtCabinet(new Joinery(surfaces).at(TV_X, 0, TV_Z));
   tv.add(createCableRoute());
 
   // Screen bounce light
@@ -981,16 +613,15 @@ function createHeroTelevision(): THREE.Group {
   screenLight.position.set(0, 1.5, 0.55);
   tv.add(screenLight);
 
-  // Pendant practical above the viewing area
-  const pendant = createPendantLamp();
-  pendant.position.set(0.9, 0, 2.45);
-  tv.add(pendant);
-
   const loader = new GLTFLoader();
   loader.load(
     '/models/crt_tv_1990.glb',
     (gltf) => {
       const model = gltf.scene;
+      if (disposed) {
+        disposeSceneResources(model);
+        return;
+      }
       model.name = 'PanasonicCRT';
       model.scale.setScalar(TV_SCALE);
       model.rotation.set(0, -TV_NATIVE_YAW, 0);
@@ -1011,7 +642,10 @@ function createHeroTelevision(): THREE.Group {
             }
           }
           if (mesh.name === 'Screen') {
-            if (crtGlassMat) mesh.material = crtGlassMat;
+            if (crtGlassMat) {
+              detachedMaterials.push(...mats);
+              mesh.material = crtGlassMat;
+            }
             mesh.userData = { isCrtScreen: true };
             crtScreenMesh = mesh;
             interactiveMeshes.push(mesh);
@@ -1037,6 +671,7 @@ function createHeroTelevision(): THREE.Group {
 
       tv.add(model);
       tvModel = model;
+      renderer.shadowMap.needsUpdate = true;
     },
     undefined,
     (err) => {
@@ -1047,237 +682,27 @@ function createHeroTelevision(): THREE.Group {
   return tv;
 }
 
-function createPendantLamp(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'BroadcastPendant';
-
-  const conduit = new THREE.MeshStandardMaterial({ color: 0x191512, roughness: 0.46, metalness: 0.55 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a544, roughness: 0.26, metalness: 0.9 });
-  const enamel = new THREE.MeshStandardMaterial({
-    color: 0x1f2b23,
-    roughness: 0.34,
-    metalness: 0.35,
-    side: THREE.DoubleSide,
-  });
-
-  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.06, 18), conduit);
-  canopy.position.y = 3.86;
-  group.add(canopy);
-
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.56, 10), conduit);
-  rod.position.y = 3.56;
-  group.add(rod);
-
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.24, 28, 1, true), enamel);
-  shade.position.y = 3.23;
-  group.add(shade);
-
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.014, 10, 30), brass);
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 3.11;
-  group.add(rim);
-
-  const bulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.072, 16, 16),
-    new THREE.MeshStandardMaterial({
-      color: 0xffd9a0,
-      emissive: 0xffb45e,
-      emissiveIntensity: 2.4,
-      roughness: 0.18,
-    })
-  );
-  bulb.position.y = 3.16;
-  group.add(bulb);
-  pendantBulb = bulb;
-
-  pendantLight = new THREE.PointLight(0xffb870, 4.2, 8.5, 1.65);
-  pendantLight.position.set(0, 3.13, 0);
-  group.add(pendantLight);
-
-  return group;
+function setCameraPreset(width: number) {
+  preset = width <= LAIR_BREAKPOINT_MOBILE_MAX ? LAIR_CAMERA_PRESETS.mobile
+    : width <= LAIR_BREAKPOINT_TABLET_MAX ? LAIR_CAMERA_PRESETS.tablet : LAIR_CAMERA_PRESETS.desktop;
+  camera.position.set(...preset.position);
+  targetLookAt.set(...preset.lookAt);
+  camera.fov = resolveCameraPresetFov(preset, camera.aspect);
+  camera.updateProjectionMatrix();
+  yaw = THREE.MathUtils.clamp(yaw, -(preset.maxYawRad ?? 0), preset.maxYawRad ?? 0);
+  camera.lookAt(targetLookAt);
+  camera.rotateOnWorldAxis(upAxis, yaw);
 }
 
-// --------------------------------------------------------------------------
-// LIGHTING
-// --------------------------------------------------------------------------
-function setupLighting() {
-  const isMobile = window.innerWidth <= 768;
-
-  const ambient = new THREE.AmbientLight(0x2a2018, 0.62);
-  scene.add(ambient);
-
-  const hemi = new THREE.HemisphereLight(0xffd6a4, 0x17110d, 0.82);
-  scene.add(hemi);
-
-  keyLight = new THREE.DirectionalLight(0xffd7a3, 2.15);
-  keyLight.position.set(4.4, 4.6, 3.4);
-  keyLight.target.position.set(1.1, 0.9, -2.6);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-  keyLight.shadow.camera.left = -5.5;
-  keyLight.shadow.camera.right = 5.5;
-  keyLight.shadow.camera.top = 5.0;
-  keyLight.shadow.camera.bottom = -2.0;
-  keyLight.shadow.camera.near = 0.4;
-  keyLight.shadow.camera.far = 16;
-  keyLight.shadow.bias = -0.0006;
-  keyLight.shadow.normalBias = 0.025;
-  scene.add(keyLight);
-  scene.add(keyLight.target);
-
-  const rim = new THREE.DirectionalLight(0xffb45e, 0.95);
-  rim.position.set(-4.2, 3.4, -1.2);
-  rim.target.position.set(1.0, 0.9, -3.0);
-  scene.add(rim);
-  scene.add(rim.target);
-
-  // Soft warm fill from the open side of the room.
-  const fill = new THREE.PointLight(0xffc58a, 1.8, 7.5, 1.8);
-  fill.position.set(3.1, 2.4, 2.2);
-  scene.add(fill);
-
-  // Practical spot washing the media wall
-  practicalSpotLight = new THREE.SpotLight(0xffc489, 2.8, 7.2, Math.PI * 0.28, 0.5, 1.4);
-  practicalSpotLight.position.set(1.05, 2.75, -1.9);
-  practicalSpotLight.target.position.set(TV_X, 1.0, ROOM_WALL_Z);
-  practicalSpotLight.castShadow = isMobile ? false : true;
-  practicalSpotLight.shadow.bias = -0.0007;
-  practicalSpotLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
-  scene.add(practicalSpotLight);
-  scene.add(practicalSpotLight.target);
-
-  // Fine dust motes in the projector beam (very subtle, static geometry)
-  const dustGeo = new THREE.BufferGeometry();
-  const count = 160;
-  const positions = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = 0.2 + Math.random() * 2.4;
-    positions[i * 3 + 1] = 0.35 + Math.random() * 2.4;
-    positions[i * 3 + 2] = -3.4 + Math.random() * 3.0;
+function updateCameraFraming(frozen: boolean) {
+  if (preset.pointerParallaxMeters && !frozen) {
+    cameraTargetPos.set(...preset.position);
+    cameraTargetPos.x += mouse.x * preset.pointerParallaxMeters;
+    cameraTargetPos.y += mouse.y * preset.pointerParallaxMeters * 0.75;
+    camera.position.lerp(cameraTargetPos, 0.055);
   }
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const dust = new THREE.Points(
-    dustGeo,
-    new THREE.PointsMaterial({ color: 0xffd9a0, size: 0.008, transparent: true, opacity: 0.35, depthWrite: false })
-  );
-  dust.name = 'DustMotes';
-  scene.add(dust);
-}
-
-// --------------------------------------------------------------------------
-// VOLTAGE SAG
-// --------------------------------------------------------------------------
-let lastSagTime = 0;
-let sagActive = false;
-let sagStart = 0;
-let nextSag = 4500;
-
-const PENDANT_BASE = 4.2;
-const SPOT_BASE = 2.8;
-const BULB_BASE = 2.4;
-
-function updatePracticalFlicker(time: number) {
-  if (!pendantLight || !pendantBulb || !practicalSpotLight) return;
-
-  const steady = props.paused || prefersReducedMotion.value;
-  if (steady) {
-    pendantLight.intensity = PENDANT_BASE;
-    practicalSpotLight.intensity = SPOT_BASE;
-    (pendantBulb.material as THREE.MeshStandardMaterial).emissiveIntensity = BULB_BASE;
-    return;
-  }
-
-  if (!sagActive && time - lastSagTime > nextSag) {
-    sagActive = true;
-    sagStart = time;
-  }
-
-  if (sagActive) {
-    const elapsed = time - sagStart;
-    if (elapsed < 210) {
-      const dip = 0.5 + Math.sin(elapsed * 0.085) * 0.18;
-      pendantLight.intensity = PENDANT_BASE * dip;
-      practicalSpotLight.intensity = SPOT_BASE * dip;
-      (pendantBulb.material as THREE.MeshStandardMaterial).emissiveIntensity = BULB_BASE * dip;
-    } else {
-      sagActive = false;
-      lastSagTime = time;
-      nextSag = 3800 + Math.random() * 2800;
-      pendantLight.intensity = PENDANT_BASE;
-      practicalSpotLight.intensity = SPOT_BASE;
-      (pendantBulb.material as THREE.MeshStandardMaterial).emissiveIntensity = BULB_BASE;
-    }
-  } else {
-    pendantLight.intensity = PENDANT_BASE;
-    practicalSpotLight.intensity = SPOT_BASE;
-    (pendantBulb.material as THREE.MeshStandardMaterial).emissiveIntensity = BULB_BASE;
-  }
-}
-
-// --------------------------------------------------------------------------
-// CAMERA FRAMING
-// --------------------------------------------------------------------------
-function updateCameraFraming(_now: number) {
-  if (!camera) return;
-  const aspect = camera.aspect;
-  const portrait = aspect < 0.82;
-  const tablet = aspect >= 0.82 && aspect < 1.38;
-
-  let px = 2.45;
-  let py = 1.52;
-  let pz = 1.5;
-  let lx = 1.35;
-  let ly = 1.06;
-  let lz = -2.68;
-  let fov = 42;
-
-  if (portrait) {
-    px = 2.05;
-    py = 1.72;
-    pz = 3.15;
-    lx = 1.35;
-    ly = 1.04;
-    lz = -2.62;
-    fov = 52;
-  } else if (tablet) {
-    px = 2.45;
-    py = 1.62;
-    pz = 2.5;
-    lx = 1.35;
-    ly = 1.04;
-    lz = -2.66;
-    fov = 47;
-  }
-
-  if (props.activeId) {
-    px = portrait ? 2.55 : 1.95;
-    py = portrait ? 1.55 : 1.36;
-    pz = portrait ? 1.2 : 0.2;
-    lx = 1.38;
-    ly = 1.12;
-    lz = -2.76;
-    fov = portrait ? 50 : 41;
-  } else if (props.tvState === 'OFF') {
-    pz += portrait ? 0.1 : 0.2;
-  }
-
-  if (!portrait && !tablet && !prefersReducedMotion.value) {
-    px += mouse.x * 0.07;
-    py += mouse.y * 0.045;
-  }
-
-  cameraTargetPos.set(px, py, pz);
-  targetLookAt.set(lx, ly, lz);
-
-  camera.position.lerp(cameraTargetPos, 0.055);
-  cameraLookAt.lerp(targetLookAt, 0.065);
-  camera.lookAt(cameraLookAt);
-
-  if (Math.abs(camera.fov - fov) > 0.02) {
-    camera.fov += (fov - camera.fov) * 0.06;
-    camera.updateProjectionMatrix();
-    currentFov = camera.fov;
-  }
+  camera.lookAt(targetLookAt);
+  if (yaw) camera.rotateOnWorldAxis(upAxis, yaw);
 }
 
 // --------------------------------------------------------------------------
@@ -1285,17 +710,24 @@ function updateCameraFraming(_now: number) {
 // --------------------------------------------------------------------------
 function animate(time: number) {
   animationFrameId = requestAnimationFrame(animate);
+  const frozen = props.paused || prefersReducedMotion.value;
+  const delta = Math.min(0.05, (time - (lastFrame ?? time)) / 1000);
+  lastFrame = time;
+  if (!frozen) {
+    sceneSeconds += delta;
+    candles.update(sceneSeconds);
+    lighting.update(sceneSeconds);
+  }
   renderCrtScreen(time);
-  updatePracticalFlicker(time);
-  updateCameraFraming(time);
+  updateCameraFraming(frozen);
 
   if (screenLight) {
     const target =
       props.tvState === 'OFF' ? 0.02 : props.tvState === 'BOOTING' ? 1.35 : props.currentChannel === 8 ? 0.55 : 0.78;
-    screenLight.intensity += (target - screenLight.intensity) * 0.08;
+    screenLight.intensity += (target - screenLight.intensity) * (frozen ? 1 : 0.08);
     const ch = props.currentChannel;
     const tint = ch === 8 ? 0x8fffc2 : ch === 7 ? 0xa8d8ff : 0x9dc7ff;
-    screenLight.color.lerp(new THREE.Color(tint), 0.05);
+    screenLight.color.lerp(screenTint.setHex(tint), frozen ? 1 : 0.05);
   }
 
   renderer.render(scene, camera);
@@ -1310,6 +742,16 @@ function onPointerMove(e: PointerEvent) {
   mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
+  if (drag && drag.id === e.pointerId) {
+    const dx = e.clientX - drag.x;
+    if (Math.hypot(dx, e.clientY - drag.y) > 6) drag.moved = true;
+    if (drag.moved && preset.maxYawRad) {
+      yaw = THREE.MathUtils.clamp(drag.startYaw + dx / rect.width * preset.maxYawRad * 2,
+        -preset.maxYawRad, preset.maxYawRad);
+      containerRef.value.style.cursor = 'grabbing';
+      return;
+    }
+  }
   if (camera) {
     raycaster.setFromCamera(mouse, camera);
     const hits = raycaster.intersectObjects(interactiveMeshes, true);
@@ -1318,6 +760,31 @@ function onPointerMove(e: PointerEvent) {
 }
 
 function onPointerDown(e: PointerEvent) {
+  if (!e.isPrimary || e.button !== 0 || !containerRef.value || document.querySelector('[role="dialog"]')) return;
+  if (!preset.maxYawRad) {
+    activateTelevision(e);
+    return;
+  }
+  // On pannable presets the same gesture can start over the CRT. Commit a
+  // tap only on release so a drag never powers on or opens a dossier.
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startYaw: yaw, moved: false };
+  containerRef.value.setPointerCapture(e.pointerId);
+}
+
+function onPointerUp(e: PointerEvent) {
+  if (!drag || drag.id !== e.pointerId) return;
+  const tap = !drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= 6;
+  cancelDrag(e);
+  if (tap && !document.querySelector('[role="dialog"]')) activateTelevision(e);
+}
+
+function cancelDrag(e: PointerEvent) {
+  if (drag?.id !== e.pointerId) return;
+  drag = null;
+  if (containerRef.value) containerRef.value.style.cursor = 'default';
+}
+
+function activateTelevision(e: PointerEvent) {
   if (!camera || !containerRef.value) return;
   const rect = containerRef.value.getBoundingClientRect();
   const clickMouse = new THREE.Vector2(
@@ -1386,9 +853,9 @@ function onResize() {
   const width = containerRef.value.clientWidth;
   const height = containerRef.value.clientHeight;
   camera.aspect = width / height;
-  camera.updateProjectionMatrix();
+  setCameraPreset(width);
   renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth <= 768 ? 1.6 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.id === 'mobile' ? 1.4 : 1.75));
 }
 
 function onMotionPreference(e: MediaQueryListEvent | MediaQueryList) {
@@ -1409,14 +876,11 @@ onMounted(() => {
   initCrtCanvas();
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x080706);
-  scene.fog = new THREE.FogExp2(0x080706, 0.026);
 
   const width = containerRef.value.clientWidth;
   const height = containerRef.value.clientHeight;
   camera = new THREE.PerspectiveCamera(44, width / height, 0.05, 60);
-  camera.position.copy(cameraPos);
-  camera.lookAt(cameraLookAt);
+  setCameraPreset(width);
 
   renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -1424,29 +888,35 @@ onMounted(() => {
     powerPreference: 'high-performance',
   });
   renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth <= 768 ? 1.6 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.id === 'mobile' ? 1.4 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = 1.13;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // All moon-shadow casters are static. Refresh when the CRT arrives.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   containerRef.value.appendChild(renderer.domElement);
 
   pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new RoomEnvironment();
   environmentTarget = pmrem.fromScene(envScene, 0.04);
   scene.environment = environmentTarget.texture;
-  scene.environmentIntensity = 0.22;
+  scene.environmentIntensity = 0.29;
   envScene.dispose?.();
 
-  setupLighting();
+  lighting = mountLairLighting(scene, preset.id === 'mobile');
 
-  const room = createLivingRoom();
-  scene.add(room);
-
-  tvRoot = createHeroTelevision();
+  const surfaces = new StaticSurfaces();
+  mountLairEnvironment(scene, surfaces);
+  candles = mountStudyProps(scene, surfaces);
+  tvRoot = createHeroTelevision(surfaces);
   scene.add(tvRoot);
-
+  const manager = new THREE.LoadingManager(() => {
+    if (!disposed) roomReady.value = true;
+  });
+  surfaces.mount(scene, manager);
   window.addEventListener('resize', onResize);
   window.addEventListener('keydown', onKeyDown);
 
@@ -1455,6 +925,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  disposed = true;
   cancelAnimationFrame(animationFrameId);
   window.removeEventListener('resize', onResize);
   window.removeEventListener('keydown', onKeyDown);
@@ -1465,28 +936,10 @@ onBeforeUnmount(() => {
     v.src = '';
   }
 
-  if (scene) {
-    const geos = new Set<THREE.BufferGeometry>();
-    const mats = new Set<THREE.Material>();
-    const textures = new Set<THREE.Texture>();
-    scene.traverse((o) => {
-      if (!(o as THREE.Mesh).isMesh) return;
-      const mesh = o as THREE.Mesh;
-      if (mesh.geometry) geos.add(mesh.geometry);
-      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const m of list) {
-        if (!m) continue;
-        mats.add(m);
-        for (const key of Object.keys(m)) {
-          const val = (m as unknown as Record<string, unknown>)[key];
-          if (val instanceof THREE.Texture) textures.add(val);
-        }
-      }
-    });
-    geos.forEach((g) => g.dispose());
-    mats.forEach((m) => m.dispose());
-    textures.forEach((t) => t.dispose());
-  }
+  if (crtGlassMat) detachedMaterials.push(crtGlassMat);
+  if (scene) disposeSceneResources(scene, detachedMaterials);
+  detachedMaterials.length = 0;
+  interactiveMeshes.length = 0;
 
   environmentTarget?.dispose();
   pmrem?.dispose();
@@ -1498,7 +951,6 @@ onBeforeUnmount(() => {
     }
   }
 
-  roomRoot = null;
   tvRoot = null;
   tvModel = null;
   crtScreenMesh = null;
@@ -1542,13 +994,16 @@ watch(
       class="retro-canvas-container"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="cancelDrag"
+      @lostpointercapture="cancelDrag"
     />
 
     <transition name="room-fade">
       <div v-if="!roomReady" class="room-loading" aria-live="polite">
         <span class="room-loading-dot" />
-        <span class="room-loading-label">TUNING RECEIVER ROOM</span>
-        <span class="room-loading-sub">LIVING ROOM // 1990 PANASONIC</span>
+        <span class="room-loading-label">TUNING THE STUDY</span>
+        <span class="room-loading-sub">ARCHMAGE STUDY // 1990 PANASONIC</span>
       </div>
     </transition>
 
@@ -1580,6 +1035,14 @@ watch(
   width: 100%;
   height: 100%;
   touch-action: none;
+}
+
+.retro-canvas-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 51% 49%, transparent 49%, rgba(7, 3, 16, 0.19) 78%, rgba(5, 3, 13, 0.54));
 }
 
 .room-loading {
