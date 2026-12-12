@@ -11,3 +11,6 @@ personal-portfolio
 README.md
 .env
 .env.*
+output
+brag-output
+.playwright-cli

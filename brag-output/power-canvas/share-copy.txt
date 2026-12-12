@@ -1,0 +1,1 @@
+PowerCanvas. A compiler toolkit for Power Platform projects. Declarative input. Reviewable delivery.
