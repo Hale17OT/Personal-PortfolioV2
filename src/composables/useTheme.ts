@@ -7,8 +7,7 @@ const STORAGE_KEY = 'portfolio.theme';
 function resolveInitial(): ThemeMode {
   if (typeof window === 'undefined') return 'dark';
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === 'dark' || stored === 'light') return stored;
-  if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
+  if (stored === 'light' || stored === 'dark') return stored;
   return 'dark';
 }
 

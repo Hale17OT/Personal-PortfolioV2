@@ -1,0 +1,51 @@
+[
+  {
+    "id": "movn",
+    "bpm": 112,
+    "key": 45,
+    "style": "garage",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "shoptr",
+    "bpm": 98,
+    "key": 48,
+    "style": "funk",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "checklist-app",
+    "bpm": 76,
+    "key": 50,
+    "style": "piano",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "power-platform",
+    "bpm": 120,
+    "key": 43,
+    "style": "house",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "folder-icon-generator",
+    "bpm": 92,
+    "key": 53,
+    "style": "marimba",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "power-canvas",
+    "bpm": 128,
+    "key": 40,
+    "style": "arpeggio",
+    "license": "Original synthesis; no third-party samples"
+  },
+  {
+    "id": "ninth",
+    "bpm": 140,
+    "key": 38,
+    "style": "breakbeat",
+    "license": "Original synthesis; no third-party samples"
+  }
+]
