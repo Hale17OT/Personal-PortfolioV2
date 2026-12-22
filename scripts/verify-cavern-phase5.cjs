@@ -184,7 +184,7 @@ async function fallbackRoutes(browser,url) {
     await page.goto(url+'#contact')
     await page.getByRole('heading',{name:'Services'}).waitFor()
     await page.goto(url+'#about')
-    await page.getByRole('heading',{name:'Philosophy'}).waitFor()
+    await page.getByRole('heading',{name:'The maker’s creed', exact:true}).waitFor()
   } finally { await page.close() }
 }
 

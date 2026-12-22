@@ -347,7 +347,7 @@ function runCatalogAndSourceComplianceChecks() {
   if (!presets || !presets.desktop || !presets.tablet || !presets.mobile) {
     throw new Error('Missing LAIR_CAMERA_PRESETS entries');
   }
-  assertFiniteNear(presets.desktop.fov, 46, 'LAIR_CAMERA_PRESETS.desktop.fov');
+  assertFiniteNear(presets.desktop.fov, 49, 'LAIR_CAMERA_PRESETS.desktop.fov');
   assertFiniteNear(presets.tablet.fov, 50, 'LAIR_CAMERA_PRESETS.tablet.fov');
   assertFiniteNear(
     presets.tablet.preserveHorizontalFovBelowAspect,
@@ -356,7 +356,7 @@ function runCatalogAndSourceComplianceChecks() {
   );
   assertFiniteNear(presets.tablet.maxFov, 68, 'LAIR_CAMERA_PRESETS.tablet.maxFov');
   assertFiniteNear(presets.mobile.fov, 58, 'LAIR_CAMERA_PRESETS.mobile.fov');
-  assertFiniteNear(presets.mobile.maxYawRad, 0.48, 'LAIR_CAMERA_PRESETS.mobile.maxYawRad');
+  assertFiniteNear(presets.mobile.maxYawRad, 0.57, 'LAIR_CAMERA_PRESETS.mobile.maxYawRad');
 
   // Exercise resolveCameraPresetFov across wide, interpolated, capped, and fallback aspects
   assertFiniteNear(

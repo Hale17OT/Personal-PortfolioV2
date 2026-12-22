@@ -264,7 +264,7 @@ export async function createCavernScene(
       }
       if (stop === 5) return directedPose(point(.92,1.68,5.25),point(2.90,.78,7.59),phone?78:53,0,0)
       if (stop === 1) return phone
-        ? directedPose(point(-2.36,1.85,4.42),point(-1.34,1.5,.58),portraitFov(85,.46,95),0,.05)
+        ? directedPose(point(-.4,2.02,4.26),point(-1.24,1.5,.58),portraitFov(85,.46,95),0,.05)
         : directedPose(point(-.46,1.71,3.03),point(-1.24,1.5,.58),51,0,-.035)
       if (stop === 2) return directedPose(point(-.2,1.18,1.96),point(.32,1.94,-5.8),phone ? 78 : 62,0,0)
       if (stop === 3) return directedPose(point(-.21,1.42,-3.1),point(.06,1.73,-9),phone ? 79 : 55,0,0)

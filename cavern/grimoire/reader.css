@@ -282,7 +282,7 @@ dialog.book::backdrop {
     padding-inline: 7%;
   }
   .silk {
-    right: -24px;
+    right: 0;
     top: 6%;
     min-height: 48px;
   }

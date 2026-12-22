@@ -26,7 +26,8 @@ function isUsableFocusTarget(el: HTMLElement | null): el is HTMLElement {
 function setAppInert(inert: boolean): void {
   if (typeof document === 'undefined') return;
   const appEl = document.getElementById('app');
-  if (!appEl) return;
+  // A dialog handoff keeps the existing lock without rewriting the attribute.
+  if (!appEl || (appEl.inert === inert && appEl.hasAttribute('inert') === inert)) return;
   appEl.inert = inert;
   if (inert) {
     appEl.setAttribute('inert', '');

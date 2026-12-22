@@ -11,7 +11,7 @@ async function clearance(browser, url) {
     bundle: true, write: false, globalName: 'motionProbe',
   })
   for (const [width, height] of [[1440,900],[390,844]]) {
-    const p = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', isMobile: width===390 })
+    const p = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', isMobile: width===390, hasTouch: true })
     try {
       await p.addInitScript(() => {
         window.__THREE_DEVTOOLS__ = new EventTarget()
@@ -36,6 +36,12 @@ async function clearance(browser, url) {
         const [l,t,r,b] = result.home[id]
         assert(l>0 && t>0 && r<width && b<height, id+' clipped')
         assert(result.broomGap > 0 && result.frogGap > 0, 'Relic/support crosses a protected silhouette')
+        if (stop === 1) {
+          // A clear house silhouette can still leave the candle in front of the brass globe.
+          const hub = JSON.parse(await p.locator('canvas[data-camera=room]').getAttribute('data-armillary'))
+          await p.touchscreen.tap(...hub)
+          await p.waitForURL('**/#relic/hstack', { timeout: 5000 })
+        }
       }
     } finally { await p.close() }
   }
