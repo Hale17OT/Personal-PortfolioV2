@@ -1,14 +1,14 @@
 # Wizard's Lair 3D Portfolio — Master Architectural & Phased Implementation Plan (v2 — Post-Review)
 
-> **Status:** Phase 0 Complete — Reconciled with Independent `gpt-6.2-astra` (`high`) Adversarial Review (Zero Application Code Altered)  
+> Phase 1 foundations are on `feature/wizards-lair-foundations` at `44b2634`. Phase 2 is in progress. The Phase 0 hashes describe the original snapshot.
 > **Governance:** Pstack Workflow ([`.agents/skills/pstack/SKILL.md`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/.agents/skills/pstack/SKILL.md)) + Graphify AST Navigation ([`graphify-out/graph.json`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/graphify-out/graph.json))  
-> **Execution Rule:** Implement each phase in subphase order with `gpt-6.2-sol` (`medium`). After completing all implementation subtasks in the phase, ask the owner for approval before starting verification or the independent `gpt-6.2-astra` (`medium`) review. Resolve accepted findings before advancing to the next phase.
+> **Execution Rule:** Implement each phase in subphase order with the model chosen by the current Task Delivery skill. After completing all implementation subtasks in the phase, ask the owner for approval before starting verification or the independent cross-family review. Resolve accepted findings before advancing to the next phase.
 
 ---
 
 ## 1. Executive Vision & Core Transformation
 
-Transform the current **1990 Retro CRT Living Room** portfolio into an atmospheric, tactile **Archmage's Study / Wizard's Lair** set inside the existing real-scale 3D room architecture ([`public/models/living-room/living-room.glb`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/public/models/living-room/living-room.glb)), where:
+Build an atmospheric **Wizard's Lair** inside a purpose-built vaulted tower study. The former living room remains available as a historical reference. The new room supports the following interactions.
 
 1. **Interactive Room Artifacts (Projects, Resume & Work Experience):**  
    Instead of surfing 8 television channels, the room's sideboard risers, carved oak lectern, divination pedestal, and alchemist workbench hold **9 bespoke enchanted 3D relics** representing Hallelujah Abdissa's **7 flagship projects**, **Resume / CV**, and **Work Experience & Career Chronicle** (grounded 100% in [`src/data/content.ts`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/src/data/content.ts) and [`public/Hallelujah-Abdissa-CV.pdf`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/public/Hallelujah-Abdissa-CV.pdf)).
@@ -62,7 +62,7 @@ Independent adversarial review reproduced two subtle defects in the existing Ret
   1. **`src/composables/useDialogLock.ts` (Single Side-Effect Owner):** Watches a single computed `activeDialogKind` (`'project' | 'about' | 'scroll' | 'cauldron' | null`). Captures `focusOriginEl` *only* on the `null → non-null` transition, keeps `#app.inert = true` and `document.body.style.overflow = 'hidden'` continuously across `non-null → non-null` modal handoffs, and restores focus on `non-null → null` (with a fallback chain to visible dock/topbar controls if the original trigger collapsed).
   2. **`src/composables/useLairState.ts` (Single State Machine):** Owns `thresholdAwakened` (`boolean`), `activeModal` (`{ kind: 'relic'; relicId: RelicId; section?: string | null } | { kind: 'cauldron'; tab?: CauldronTab } | null`), `hoveredRelicId`, `turntableOffset` (`{ yaw: number; pitch: number }`), `paused`, and `prefersReducedMotion`.
   3. **`src/scene/*` (Focused Pure-TS Three.js Modules):**
-     - `lairEnvironment.ts` — `living-room.glb` loader, modern-prop stripper (`Clock`, piano, lines, cameras), dark-stone/charred-oak material transmuter, merged static geometry, lighting rig, and full GPU resource disposal.
+     - `lairEnvironment.ts` — purpose-built study architecture, static geometry and GPU resource disposal.
      - `lairProps.ts` — Carved Stone Hearth Alcove, Alchemist Workbench, Carved Oak Lectern, Divination Pedestal, floor astrolabe summoning circle, instanced floating candles, merged bookshelf grimoires/potions.
      - `cauldronAssembly.ts` — Forged cast-iron cauldron, hearth embers, custom GLSL swirling scrying potion `ShaderMaterial`, and rising vapor `Points`.
      - `relicMeshes.ts` & `levitationController.ts` — 9 distinct PBR/shader 3D relics + cubic Bézier flight from shelf to camera-local front stage + turntable offsets.
@@ -107,6 +107,8 @@ flowchart TD
 
 ## 4. Mathematically Verified Spatial Choreography & 3D Room Mapping
 
+> **Historical layout only.** The measurements below describe the retired room. Recheck sightlines, support heights and first-hit selection against the tower before treating these positions as verified.
+
 All coordinates below were **raycast-tested (including mutual 10-proxy + room-GLB first-hit selection) and frustum-projected** in Three.js r186 against the centered, stripped [`public/models/living-room/living-room.glb`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/public/models/living-room/living-room.glb) (`SketchUp` bounds `[-3.58, 0, -3.56]` to `[3.58, 3.91, 3.56]`, opaque interior floor plane `mesh_406` at **`y = 0.0508 m`**, interior back wall `z = -3.413`, sofa `instance_19` max `x = 0.85`, right bookcase `instance_80` min `x = 2.53, z = -0.92`, sideboard `instance_14` deck `y = 1.067, z ∈ [-3.39, -2.86]`, upper risers `instance_16/18` top `y = 1.329, z ∈ [-3.41, -3.15]`, cabinet `instance_64` front `z = -3.08`).
 
 ### 4.1 Verified Camera Presets & Look-Pan Envelope
@@ -141,6 +143,29 @@ All coordinates below were **raycast-tested (including mutual 10-proxy + room-GL
 
 ---
 
+### 4.4 From relic to film and back
+
+The visitor can start with a relic or an ingredient. Both paths use the same catalog ID. The room starts with a pearly moonlit brew and no selection. Opening the pot directly shows all works. Choosing one ingredient replaces the previous selection.
+
+| Catalog ID | Proposed ingredient | Brew |
+|---|---|---|
+| `movn` | Wayfarer’s Lodestone | Amethyst |
+| `shoptr` | Merchant’s Mint | Emerald |
+| `checklist-app` | Skywarden’s Feather | Burgundy |
+| `power-platform` | Fourfold Amber | Honey gold |
+| `folder-icon-generator` | Archivist’s Wax | Vermilion |
+| `power-canvas` | Runemaker’s Ink | Indigo |
+| `ninth` | Ninth Star Dust | Turquoise |
+| `resume` | Vellum Shavings | Champagne |
+| `experience` | Guildmaster’s Laurel | Pine |
+
+Show the real title alongside the ingredient name and rune, including on keyboard focus and touch. Keep the same order in the bench rack and its accessible picker. A visitor must be able to choose a vial without dragging or hitting a tiny 3D target.
+
+- **Phase 2** reserves nine places on the deferred apothecary workbench, clear of the scales, orrery and crystal.
+- **Phase 3** mounts the bench beside the pot. Choosing a vial adds a drop to the liquid and moves the camera directly above the rim. Frame the selected film in the liquid with the brew visible around it. Preserve the film's aspect ratio, offer fullscreen, and keep playback controls readable outside the moving surface. For CV and experience, show the document and career details respectively. Keep the selected title and access to the dossier if playback fails. “All works” clears the tint and selection.
+- **Phases 4 and 5** lift the selected object beside the parchment, or above it on mobile. The quill writes the description. A bottom action labelled “Watch [project] video” opens the same overhead view at that exact project. Returning restores the relic, scroll position and focus on the action. Return to the room when entering from the bench. Keep one dialog active across handoffs.
+- **Acceptance** covers both entry paths, changing ingredients during a transition, and returning after a failed video load. The latest choice owns the title, tint and sole active film. Pause and reduced motion skip flight, pouring and writing and leave controls usable. Exercise all nine choices by keyboard and touch, including at 320px.
+
 ## 5. Imported Skills & Tooling Inventory
 
 All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/.agents/skills) and mirrored byte-for-byte in [`.gemini/skills/`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/.gemini/skills), validated `20/20` via `quick_validate.py`, with upstream commits and SHA-256 hashes pinned in [`docs/vendor/skills-provenance.json`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/docs/vendor/skills-provenance.json):
@@ -157,7 +182,7 @@ All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/
 ### Recommended 3D runtime and asset pipeline
 
 - **Runtime:** Keep Vue 3, TypeScript, Vite, and the existing Three.js WebGL renderer. Vue owns portfolio state, dialogs, and keyboard-accessible controls. Three.js owns the room, lighting, camera, hit proxies, and levitation. Continue using Web Audio for synthesized cues and HTML video for the cauldron showcase.
-- **Room and props:** Reuse the existing living-room GLB as the architectural shell. Use Three.js geometry for early layout, interaction proxies, and repeated objects such as candles and books. Author the cauldron, distinctive furniture, and close-up relics in Blender, using editable `.blend` source files and separate `.glb` exports for independently selectable relics.
+- **Room and props:** Build the tower directly in Three.js with [local masonry, wood and floor materials](vendor/lair-textures.md). Use Three.js geometry for early layout, interaction proxies, and repeated objects such as candles and books. Author the cauldron, distinctive furniture, and close-up relics in Blender, using editable `.blend` source files and separate `.glb` exports for independently selectable relics.
 - **Delivery:** Inspect and optimize exports with glTF Transform. Measure transfer size and texture memory before choosing Meshopt or KTX2, and configure Three.js `GLTFLoader` for any compression used. Load the room and focal props first, then defer secondary props and showcase media.
 - **Magic and text:** Use Three.js shaders and particles for potion, vapor, and magical effects. Build the unfurling parchment and quill with HTML, CSS, and SVG so dossier text stays selectable and accessible. Keep animation timing in the app so pause and reduced motion apply to the scene and UI together.
 
@@ -187,16 +212,16 @@ All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/
 
 ---
 
-### Phase 2 — Wizard's Lair 3D Environment Transmutation
-*Goal: Transform `living-room.glb` into an atmospheric, high-FPS Archmage's Study without intersecting the still-mounted CRT credenza.*
+### Phase 2 — Build the tower study from scratch
+*Goal: Replace the imported room with a vaulted, moonlit library. Preserve the CRT and remote through this phase and leave space for the cauldron and ingredients.*
 
-- **Subphase 2.1 — Modular Room Loader, Prop Stripper & Material Transmutation (`src/scene/lairEnvironment.ts`):**
-  - Extract room loading/merging into `src/scene/lairEnvironment.ts`; strip `Clock`, `piano`, `yamaha`, `banketa`, `metronomo`, `LineSegments`, `Line`, and cameras; transmute walls/wood/upholstery into charred library stone, bog-oak, tarnished bronze, and midnight/crimson velvet.
+- **Subphase 2.1 — Architecture and framing**
+  - Construct the room shell, window reveals, stonework and floor. Compose the opening view around a readable central work area, with enough clearance for camera movement. Remove the living-room model request from the active scene.
 - **Subphase 2.2 — Arcane Furniture Builders & Credenza-Clear Study Set-Dressing (`src/scene/lairProps.ts`):**
-  - Author all 4 floor-standing support builders seated flush on the measured interior floor plane **`y = 0.0508m`** (`mesh_406`): **Carved Oak Reading Lectern** (`(0.36, 0.0508, -1.92)`), **Stone Hearth Alcove & Dais** (`(1.18, 0.0508, -2.68)`), **Alchemist Apothecary Workbench** (`(2.02, 0.0508, -2.62)`), and **Obsidian Divination Pedestal** (`(0.58, 0.0508, -2.76)`).
+  - Author all 4 floor-standing support builders seated flush on the retained floor datum **`y = 0.0508m`**: **Carved Oak Reading Lectern** (`(0.36, 0.0508, -1.92)`), **Stone Hearth Alcove & Dais** (`(1.18, 0.0508, -2.68)`), **Alchemist Apothecary Workbench** (`(2.02, 0.0508, -2.62)`), and **Obsidian Divination Pedestal** (`(0.58, 0.0508, -2.76)`).
   - **Explicit Cutover Boundary:** Mount the credenza-clear study props immediately in Subphase 2.2 (**Carved Oak Reading Lectern**, **Floor Astrolabe Summoning Circle**, **Wrought-Iron Floating Candle Chandelier** `InstancedMesh` frozen under `paused`/reduced-motion, and merged static bookshelf grimoires/potions), while exporting `mountCredenzaReplacementSupports()` so the 3 supports inside the retained walnut credenza footprint (`x ∈ [0.27, 2.49], z ∈ [-3.33, -2.59]`) mount atomically in Subphase 3.1 when the credenza retires.
 - **Subphase 2.3 — Moonlight, Candlelight & Performance Calibration:**
-  - Replace industrial pendant/spot lighting with cool moonlit window shafts (`#8ab4f8`), warm flickering beeswax candle practicals (`#ffb35c`), emerald-gold hearth fill, and midnight fog (`0x07060b`), adopting the verified camera presets from Section 4.1 while keeping existing project/about modals operational.
+  - Replace industrial pendant/spot lighting with cool moonlit window shafts (`#8ab4f8`), warm flickering beeswax candle practicals (`#ffb35c`), emerald-gold hearth fill, and midnight fog (`0x07060b`), reframing the camera for the new architecture while keeping existing project/about modals operational.
   - **Exit Gate 2:** `npm run build`, 5-viewport scene renders (`1440/1024/768/390/320px`) with zero furniture intersection, GPU disposal & draw-call check (`<= 65` calls), and `node scripts/verify-compliance.cjs` + strict About flow green.
 
 ---
@@ -239,7 +264,7 @@ All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/
   - Build `MagicScrollModal.vue` (`role="dialog"`, governed by `useDialogLock.ts`, unified `<= 768px` responsive layout) with:
     - **Interactive Floating Relic Turntable Hit-Zone** inside the dialog tree (`pointerdown`/`pointermove` + `ArrowLeft`/`ArrowRight` rotation while `#app.inert === true`).
     - **Deckle-Edged Unfurling Parchment** between turned wood/brass scroll rods supporting all 3 content modes:
-      - **Project Scroll (Relics 1–7):** `aria-labelledby="project-dialog-title"`, complete `#project-dialog-title` DOM text at `0ms`, inline project `<video>` specimen, Power Platform 25-image lightbox gallery, stack runes, and live/GitHub seal.
+      - **Project Scroll (Relics 1–7):** `aria-labelledby="project-dialog-title"`, complete `#project-dialog-title` DOM text at `0ms`, Power Platform 25-image lightbox gallery, stack runes, live/GitHub seal, and a bottom video action that opens the matching brew in Section 4.4.
       - **Resume Scroll (`resume`):** CV summary, quick facts, AASTU education, languages, core pillars, and direct `/Hallelujah-Abdissa-CV.pdf` download seal.
       - **Experience & Profile Scroll (`experience`):** Preserves canonical 7-section labels (`01 Profile`, `02 Expertise`, `03 Selected Work`, `04 Approach`, `05 Background`, `06 Services`, `07 Philosophy` — foregrounding verified Guild Experience in `Profile`/`Background` while preserving exact hash & nav compatibility!).
   - Switch `App.vue` and `CauldronShowingModal` handoffs from `ProjectModal`/`RetroTvChannelModal` to `MagicScrollModal` + floating relic levitation.
@@ -266,7 +291,7 @@ All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/
 - **Subphase 6.2 — Legacy Cleanup, Documentation Sync & Graphify Update:**
   - Clean unused legacy CRT imports, update [`AGENTS.md`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/AGENTS.md) and [`README.md`](file:///E:/Hale/Coding/Personal/Personal_Portfollio-V2/README.md) to reflect the completed Wizard's Lair architecture, and run `.\scripts\graphify.ps1 update .`.
 - **Subphase 6.3 — Final Pstack Independent Adversarial Review:**
-  - With owner approval and green build and verification receipts, run independent `gpt-6.2-astra` (`medium`) adversarial review, resolve any findings, and record the final evidence receipt.
+  - With owner approval and green build and verification receipts, run independent cross-family adversarial review, resolve any findings, and record the final evidence receipt.
 
 ---
 
@@ -276,8 +301,8 @@ All **20** skills are provisioned in [`.agents/skills/`](file:///E:/Hale/Coding/
 | :--- | :---: | :--- | :--- |
 | **Phase 0** | `0.1 – 0.4` | Audit, Graphify (`537` nodes), `20/20` skills, v2.1 Plan, 2-round `gpt-6.2-astra` review & reconciliation | `195/195` baseline code hashes untouched + `10/10` exact proxy ID verified |
 | **Phase 1** | `1.1 – 1.3` | `lairCatalog.ts`, self-sufficient `verify-compliance.cjs`, `useDialogLock.ts`, `useLairState.ts`, P1 keyboard fix, Web Audio | `npm run build` + `verify-compliance.cjs` + keyboard/Space + strict About check |
-| **Phase 2** | `2.1 – 2.3` | Transmuted `living-room.glb`, credenza-clear study props + deferred support builders (`y = 0.0508m`), moonlight/candles | 5-viewport renders (zero credenza overlap) + `<= 65` draw calls + `verify-compliance.cjs` |
+| **Phase 2** | `2.1 – 2.3` | Custom vaulted tower, credenza-clear study props + deferred support builders (`y = 0.0508m`), moonlight/candles | 5-viewport renders (zero credenza overlap) + `<= 65` draw calls + `verify-compliance.cjs` |
 | **Phase 3** | `3.1 – 3.3` | Credenza cutover + back-wall supports + 3D Cauldron + GLSL potion + `CauldronShowingModal` + camera glide | Cauldron reel/tabs + atomic handoff + `320px` open-modal check + `verify-compliance.cjs` |
 | **Phase 4** | `4.1 – 4.2` | 9 bespoke 3D relics + `0.20m` bounded proxies + exact-ID raycasts + Bézier levitation to front stage | `10/10` exact `hitId === expectedId` across 5 viewports + 20-swap zero-drift + `verify-compliance.cjs` |
 | **Phase 5** | `5.1 – 5.3` | `MagicScrollModal` (parchment + Turntable HitZone + SVG Feather Quill) + `ArcaneGrimoireDock` + `TopBar` | Quill stationary under pause & reduced-motion + open-scroll `320px` + `#app.inert` turntable |
-| **Phase 6** | `6.1 – 6.3` | `verify-wizards-lair.cjs` + reusable skill + 5-viewport visual evidence + docs sync + final adversarial review | Owner-approved verification passes + clean `gpt-6.2-astra` (`medium`) review |
+| **Phase 6** | `6.1 – 6.3` | `verify-wizards-lair.cjs` + reusable skill + 5-viewport visual evidence + docs sync + final adversarial review | Owner-approved verification passes + clean cross-family review |
