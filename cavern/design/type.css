@@ -1,0 +1,51 @@
+@font-face {
+  font-family: Source;
+  src: url(/fonts/source-sans-3.woff2);
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Uncial Antiqua';
+  src: url(/fonts/uncial-antiqua.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fondamento;
+  src: url(/fonts/fondamento.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fondamento;
+  src: url(/fonts/fondamento-italic.woff2) format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --display: 'Uncial Antiqua', Source;
+  --reading: Fondamento, Source;
+  font-synthesis: none;
+}
+
+.versal {
+  color: #801f20;
+  font-size: 1.34em;
+  line-height: 0;
+}
+
+.no-script {
+  max-width: 44rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font: 18px/1.5 var(--reading);
+  overflow-wrap: anywhere;
+  color: #321d14;
+}
+body:has(.no-script) { background: #ffedc3; }
+.no-script :is(h1, h2, h3) { font: 1.25em/1.25 var(--display); color: #721f1e; }
+.no-script h1 { font-size: 2.15em; }
+.no-script :is(a,dt) { color: #651e1b; }

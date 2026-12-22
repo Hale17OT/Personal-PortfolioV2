@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 320">
+  <defs>
+    <linearGradient id="down" x2="1" y2=".18">
+      <stop stop-color="#70472a"/><stop offset=".12" stop-color="#ceaa76"/>
+      <stop offset=".36" stop-color="#fff9d8"/><stop offset=".68" stop-color="#eed3a0"/>
+      <stop offset="1" stop-color="#94633d"/>
+    </linearGradient>
+    <linearGradient id="flight" x2=".94" y2=".34">
+      <stop stop-color="#674c3b"/><stop offset=".25" stop-color="#b7966b"/>
+      <stop offset=".59" stop-color="#ffedc0"/><stop offset="1" stop-color="#c88643"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#42220b"/><stop offset=".2" stop-color="#e4a241"/><stop offset=".36" stop-color="#fff5b5"/>
+      <stop offset=".54" stop-color="#b97926"/><stop offset=".77" stop-color="#663406"/><stop offset="1" stop-color="#edbe60"/>
+    </linearGradient>
+    <linearGradient id="tip" x2=".15" y2="1">
+      <stop stop-color="#241d1c"/><stop offset=".36" stop-color="#46372e"/>
+      <stop offset=".74" stop-color="#7f5531"/><stop offset="1" stop-color="#a96321" stop-opacity=".2"/>
+    </linearGradient>
+    <pattern id="vanes" width="70" height="9" patternUnits="userSpaceOnUse" patternTransform="skewY(44)">
+      <path stroke="#754b2a" stroke-width=".72" d="M0 0H70M0 2H70M0 5H70M0 7H70"/>
+      <path stroke="#fff9de" stroke-width="1" d="M0 1H70M0 4H70M0 6H70"/>
+    </pattern>
+    <pattern id="barbs" width="64" height="8" patternUnits="userSpaceOnUse" patternTransform="skewY(-57)">
+      <path stroke="#4b2c21" stroke-width=".75" d="M0 1H64M0 4H64M0 7H64"/>
+      <path stroke="#fff9de" stroke-width="1" d="M0 2H64M0 5H64"/>
+    </pattern>
+    <path id="left" d="M83 2Q58 9 40 38L53 32 35 46Q27 58 22 86L37 73 21 92 18 104 26 101 17 110
+      Q8 137 11 165L28 182 12 171 16 182 29 196 12 186Q16 206 29 217L18 211
+      Q19 226 39 239L44 242Q46 74 83 2Z"/>
+    <path id="right" d="M83 2Q98 25 90 62L81 77 89 69Q87 94 80 111L69 129 80 118 75 136 55 160
+      73 145 71 159 64 168 70 164Q71 187 60 206L54 212 64 206Q62 225 43 242Q42 77 83 2Z"/>
+    <clipPath id="feather"><use href="#left"/><use href="#right"/></clipPath>
+  </defs>
+  <!-- Loose down breaks away from the more tightly interlocked vane. -->
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#ebc994" stroke-width="1.8" d="M41 245Q15 231 12 210M40 247Q21 243 16 227M44 245Q72 219 69 201M43 252Q66 242 68 218M41 240Q7 210 7 177"/>
+    <path stroke="#fff4cb" d="M40 239Q10 227 7 199M38 236Q13 226 4 206M44 249Q69 241 75 217M43 240Q67 213 73 187M24 215Q5 192 5 162M62 202Q72 178 75 164"/>
+    <path stroke="#855833" d="M45 248Q64 241 69 227M38 244Q17 238 18 228M15 209Q9 195 9 180"/>
+  </g>
+  <use href="#left" fill="url(#down)"/>
+  <use href="#right" fill="url(#flight)"/>
+  <g clip-path="url(#feather)">
+    <path fill="url(#tip)" d="M26 35Q53 36 64 54Q83 44 96 22V0H36ZM12 58Q37 63 54 88Q78 64 100 58V68
+      Q76 78 52 101Q35 74 12 73ZM7 104Q32 115 49 136Q71 108 91 107V117Q72 122 47 145Q26 118 5 116Z"/>
+    <g fill="#5b3823" opacity=".72">
+      <path d="M25 85L49 111 34 100ZM85 84L65 106 80 93ZM13 135L38 164 18 148ZM75 155L54 183 66 161ZM16 169L39 193 30 179Z"/>
+      <path d="M45 84Q46 180 43 239L52 122 65 50Z"/>
+    </g>
+    <g stroke="#fff6d5" stroke-linecap="round" fill="none" opacity=".78">
+      <path d="M64 53Q80 34 92 19M50 105Q41 88 18 79M48 138Q26 110 13 108M45 178Q24 151 8 142M44 218Q18 195 10 169M47 193Q58 173 76 158M55 97Q84 62 95 59"/>
+    </g>
+  </g>
+  <use href="#left" fill="url(#vanes)" opacity=".54"/>
+  <use href="#right" fill="url(#barbs)" opacity=".63"/>
+  <path fill="#68401c" d="M37 301L31 300C48 221 28 105 83 2C34 113 56 212 37 301"/>
+  <path fill="#ffefbf" d="M34 293L31 292C48 222 29 105 83 2C33 109 52 215 34 293"/>
+  <g transform="rotate(8 34 320)">
+    <path fill="url(#gold)" stroke="#462306" d="M28 297L29 261H39L40 297L34 319Z"/>
+    <path fill="#4d2911" d="M28 268H40V281H28Z"/>
+    <path fill="url(#gold)" d="M28 274L34 269 40 274 34 280Z"/>
+    <path fill="#1b5651" d="M31 274L34 271 37 274 34 277Z"/>
+    <path stroke="url(#gold)" stroke-width="3" d="M27 261H41M27 265H41M27 282H41M27 286H41M27 290H41"/>
+    <path fill="#25170f" d="M28 296Q31 309 34 320Q38 307 40 296L35 301 34 314 33 301Z"/>
+    <circle fill="#22170f" cx="34" cy="300" r="1.8"/>
+    <path stroke="#fff4bb" stroke-width=".85" d="M31 294L33 309"/>
+  </g>
+</svg>

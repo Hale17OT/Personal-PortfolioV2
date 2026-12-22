@@ -1,0 +1,295 @@
+/* The vellum and the two rolled ends stay put. Only the leaf's contents scroll. */
+.parchment {
+  --roll: clamp(1.85rem, min(4.3vw, 7dvh), 3.65rem);
+  --gutter: clamp(1.65rem, 9%, 4.5rem);
+  --brown: #321d12;
+  --rubric: #772f1d;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: var(--roll) minmax(0, 1fr) var(--roll);
+  min-width: 0;
+  min-height: 0;
+  color-scheme: light;
+  color: var(--brown);
+  --silk: clamp(38px, min(5.2vw, 6.8dvh), 60px);
+  --target: max(44px, var(--silk));
+  --pin: calc(var(--silk) + 2px);
+  --wind: 0;
+  --travel: calc((100% - 2 * var(--roll)) * var(--wind));
+}
+.vellum {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Pre-render the SVG turbulence and displacement once, outside first paint. */
+  background:
+    url("./scroll/vellum.webp") center / 100% calc(100% - var(--roll)) no-repeat,
+    linear-gradient(#dca76b, #f4d79f 18%, #edc68b 85%, #c69056) center / 92% calc(100% - var(--roll)) no-repeat;
+}
+
+.parchment::before, .parchment::after {
+  content: "";
+  z-index: 1;
+  pointer-events: none;
+  background: url("./scroll/roll.webp") center / 100% 100% no-repeat;
+}
+.parchment::before {
+  grid-row: 1;
+  z-index: 5;
+  filter: drop-shadow(0 .24rem .17rem #39160082);
+}
+.parchment::after {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 calc(var(--travel) - .18 * var(--roll) * var(--wind));
+  height: calc(var(--roll) * (1 + .18 * var(--wind)));
+  transform-origin: center bottom;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 -.13rem .15rem #39160061);
+}
+
+/* Keep the type and paper grain stationary as the cylinder takes up the leaf. */
+[data-winding] .vellum { clip-path: inset(0 0 var(--travel)); }
+[data-winding]::after {
+  /* A narrow fold crosses the lit face once per turn of the spindle. */
+  background-image:
+    linear-gradient(transparent 38%, #56270058 47%, #ffe0a966 51%, transparent 59%),
+    url("./scroll/roll.webp");
+  background-size: 100% 100%;
+  background-position: center calc(var(--wind) * -3 * var(--roll)), center;
+  background-repeat: repeat-y, no-repeat;
+  mask: url("./scroll/roll.webp") center / 100% 100% no-repeat;
+}
+[data-winding] .scroll-body { clip-path: inset(0 0 calc(100% * var(--wind))); }
+[data-winding] :is(.skip-writing, .quill) { display: none; }
+[data-winding] .scroll-cord:focus-visible { outline: none; }
+
+.scroll-cord {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--roll) - 4px);
+  right: calc(var(--pin) - var(--target) / 2);
+  width: var(--target);
+  height: min(calc(var(--silk) * 3.17), 19dvh + 20px);
+  min-height: 44px;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+.scroll-cord:active { cursor: grabbing; }
+.scroll-cord > * { pointer-events: none; }
+.scroll-cord .relic-tag {
+  right: 94%;
+  top: calc(4px - var(--roll) / 2);
+  transform: translateY(-50%) rotate(-2deg);
+  padding-block: min(7px, 1dvh);
+  filter: drop-shadow(1px 2px 2px #441b1966);
+}
+.cord-pin {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 -30% -85%);
+  transform-origin: 50% 0;
+}
+.scroll-cord:not(.still) .cord-pin { animation: silk-sway 3.9s ease-in-out infinite alternate; }
+@keyframes silk-sway {
+  from { transform: rotate(-1.1deg); }
+  to { transform: rotate(1.1deg); }
+}
+.cord-pin svg {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--silk) / 2);
+  width: var(--silk);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(2px 4px 3px #21090385);
+}
+
+.scroll-body {
+  grid-row: 2;
+  box-shadow: 4px 16px 21px -6px #10060180;
+  min-height: 0;
+  min-width: 0;
+  margin-inline: 4%;
+  padding: clamp(.65rem, 2.25dvh, 1.6rem) calc(var(--gutter) - 4%) clamp(1.4rem, 4dvh, 2.5rem);
+  padding-right: calc(var(--pin) + var(--target) / 2 + clamp(6px, min(.8vw, 1.3dvh), 11px) - 4%);
+  /* Thin rolls are shorter than the Skip target. Keep links out of the difference. */
+  border-bottom: max(0px, 2.75rem - var(--roll)) solid transparent;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #65391f9c transparent;
+  scroll-padding-block: 1rem;
+  font: 400 clamp(17px, 1.36vw, 20px)/1.48 var(--reading);
+}
+
+.parchment :focus-visible { outline: 2px solid #235047; outline-offset: 2px; }
+.parchment [tabindex="-1"]:focus { outline: none; }
+.parchment ::selection { background: #783721; color: #fff0c9; }
+.parchment-tools, .parchment .paper-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+}
+.parchment .film-credit { font-size: .88em; font-style: italic; color: #643617; }
+.parchment-tools {
+  justify-content: center;
+  gap: .15rem .45rem;
+  margin: 0 0 .5rem;
+}
+.parchment-tools > * { position: relative; z-index: 3; }
+.parchment-tools button {
+  background: transparent;
+  border: 1px solid transparent;
+  min-height: 2.75rem;
+  padding: .2rem .45rem;
+  color: #4a291b;
+  font: 15px/1.25 var(--reading);
+  cursor: pointer;
+}
+/* Skip sits on the lower roll, placed against the parchment. Nothing there can take a repeat press. */
+.parchment-tools .skip-writing {
+  position: absolute;
+  inset: auto 0 0;
+  width: max-content;
+  height: max(var(--roll), 2.75rem);
+  margin-inline: auto;
+  padding: 0 .5rem;
+  border: 0;
+}
+.parchment-tools .skip-writing, .parchment-tools .skip-writing:hover { background: none; }
+.skip-writing span {
+  display: block;
+  padding: .24rem .85rem;
+  border: 1px solid #8a5a35;
+  border-radius: 99px;
+  background: #f6dfb0;
+}
+.skip-writing:hover span { background: #fff0cd; }
+.parchment-tools button:hover { background: #6a321517; border-color: #73432599; }
+.parchment .paper-actions { margin-top: 1.15rem; }
+.parchment a { color: #5e291b; text-decoration: underline; text-underline-offset: .2em; }
+.parchment a:hover { color: #260f09; }
+
+/* Leave the copy in normal flow so waiting, writing and settled layouts match. */
+.writing-sheet, .ink-copy { display: flow-root; }
+.writing-sheet--waiting .ink-copy { opacity: 0; }
+.writing-sheet--active .ink-copy { clip-path: var(--written-area, inset(0 100% 0 0)); }
+.parchment h2 {
+  margin: 0 0 .26em;
+  color: #29170f;
+  font: clamp(1.85rem, 3.35vw, 3.2rem)/1.34 var(--display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.parchment p { margin: .68em 0 0; }
+.parchment .rubric {
+  margin: 0 0 .48em;
+  color: var(--rubric);
+  font: italic clamp(1rem, 1.18vw, 1.18rem)/1.25 var(--reading);
+}
+.parchment .rubric::after {
+  content: "";
+  display: inline-block;
+  width: 3.65em;
+  height: .85em;
+  vertical-align: -.07em;
+  margin-inline-start: .55em;
+  background: url("./scroll/flourish.svg") left center / contain no-repeat;
+}
+.parchment .project-summary {
+  font: clamp(1.13rem, 1.55vw, 1.38rem)/1.36 var(--reading);
+}
+
+/* The positioned ancestor is the parchment. The shaft can fly over either roll. */
+.quill {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+}
+.quill i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: clamp(7.4rem, min(17vw, 27dvh), 15rem);
+  aspect-ratio: 100 / 320;
+  transform: translate(-86%, -100%);
+}
+/* Fit the diagonal drawing upright inside the moving box so that its
+   right edge measures the feather, including when the nib turns inward. */
+.quill i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: 34% 100%;
+  transform: translateX(52%) rotate(-16deg);
+  background: url("./scroll/quill.svg") center / contain no-repeat;
+  filter: drop-shadow(1px 2px 1px #25120459) drop-shadow(6px 9px 5px #3f1b0459);
+}
+.quill::before {
+  content: "";
+  position: absolute;
+  width: .28rem;
+  height: .2rem;
+  top: -.15rem;
+  left: -.14rem;
+  border-radius: 50%;
+  background: #2b1509;
+  box-shadow: 0 0 3px #ffca52, 0 0 9px 2px #ffc352ae;
+}
+
+@media (max-width: 480px), (max-height: 480px) {
+  .parchment { --silk: clamp(34px, 10.5vw, 41px); --roll: clamp(1.25rem, min(8vw, 7.5dvh), 2.15rem); }
+  .scroll-body { padding-block: .42rem 1.2rem; }
+  .parchment-tools { gap: .1rem; margin-bottom: .3rem; }
+  .parchment-tools button { padding-inline: .35rem; }
+  .parchment h2 { font-size: clamp(1.55rem, min(7vw, 9dvh), 2.25rem); }
+  .parchment .rubric::after { width: 2.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writing-sheet .ink-copy { clip-path: none; opacity: 1; }
+  .quill { display: none; }
+}
+
+.parchment strong { font-weight: 400; color: #70291e; }
+.parchment-tools > :not(.skip-writing) { max-width: 100%; text-wrap: balance; }
+.parchment-tools a { margin-inline: .25rem; }
+/* The oversized initial extends above the line box. Keep that space
+   inside the heading so it cannot collapse into the rubric's margin. */
+.parchment .rubric + h2 { padding-top: .39em; }
+
+/* Let the camera clear the desk before the paper covers its lower half. */
+@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 6/5) {
+  .armillary.lifting { animation: desk-scroll 650ms ease-in-out both; }
+  @keyframes desk-scroll { from { transform: translateY(105%); } }
+}
+
+@media (max-width: 420px), (max-height: 480px) {
+  .parchment-tools { justify-content: flex-start; column-gap: .55rem; row-gap: 0; }
+  /* Every row starts flush with the title beneath it. */
+  .parchment .parchment-tools > :not(.skip-writing) { margin-inline: 0; padding-inline: 0; border-inline: 0; }
+}
+
+@media (max-width: 350px) and (orientation: portrait) {
+  .parchment-tools a { margin-inline: 0; }
+  .parchment-tools > button:not(.skip-writing) { padding-inline: .25rem; letter-spacing: 0; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .parchment { --silk: 34px; --gutter: 8%; }
+  .scroll-cord { height: 85px; }
+  .parchment-tools { gap: .15rem; }
+  .brewing .parchment-tools .explore-action { padding-inline: .1rem; }
+  .brewing .parchment .rubric::after { display: none; }
+  .brewing .parchment-tools a { margin-inline: 0; }
+}

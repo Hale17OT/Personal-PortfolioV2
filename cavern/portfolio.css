@@ -1,0 +1,65 @@
+.inspection {
+  grid-column:1;
+  grid-row:1;
+  align-self:stretch;
+  min-width:0;
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  padding:0 0 max(1rem,env(safe-area-inset-bottom));
+  touch-action:none;
+  cursor:grab;
+}
+.inspection:active {cursor:grabbing}
+.rotation-tools {display:flex;align-items:center;padding:0 .28rem}
+.rotation-tools button {width:2.7rem;height:2.55rem;font-size:1.13rem}
+.rotation-tools button:hover,.rotation-tools button:focus-visible {color:#fff0c7}
+.film-poster,.film-captions {position:absolute;pointer-events:none}
+.film-poster {width:min(74%,34rem);max-height:75%;object-fit:contain;opacity:.9}
+.film-captions,.caption-problem {
+  color:#fff8e7;
+  padding:.22rem .58rem;
+  background:#170f0ceb;
+  text-align:center;
+  font-size:clamp(15px,2.6vw,18px);
+}
+.film-captions {z-index:2;bottom:8%;max-width:98%;white-space:pre-line}
+.caption-problem {position:absolute;bottom:2rem;left:1rem;right:1rem;z-index:2}
+.film-controls [aria-pressed=true] {color:#fff3d9;text-decoration:underline;text-underline-offset:.18em}
+.tray {position:relative}
+.ingredient-caption {
+  position:absolute;
+  top:100%;
+  left:50%;
+  transform:translateX(-50%);
+  background:#140d08e8;
+  color:#ffe6b5;
+  border-radius:.25rem;
+  white-space:nowrap;
+  padding:0 .45rem;
+  font-size:15px;
+  pointer-events:none;
+  z-index:2;
+}
+.bottle-name .bottle-mark {width:.78em;height:.78em;justify-self:center;vertical-align:.02em}
+.tray-fallback .bottle-mark {margin-inline-end:.35em;color:var(--gold)}
+.parchment h3 {margin:1em 0 .2em;font:1.02em/1.23 var(--display);color:#5b291b}
+.parchment ul,.parchment ol {margin:.25em 0 .7em;padding-inline-start:1.3em}
+.parchment li+li {margin-block-start:.25em}
+.parchment .experience-list {list-style:none;padding:0}
+.parchment .experience-list>li+li {border-top:1px solid #70452172}
+@media (max-aspect-ratio:6/5) and (min-height:481px), (max-width:600px) and (orientation:portrait) {
+  .inspection {padding-bottom:.35rem}
+  .rotation-tools button {width:2.45rem;height:2rem}
+  .film-captions {bottom:4%}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .rotation-tools button {height:1.9rem}
+}
+
+#pool-frame video::cue {
+  font-family: Fondamento, Source;
+  font-size: clamp(17px, 2.25vw, 30px);
+  color: #fff8e7;
+  background-color: #170f0ceb;
+}

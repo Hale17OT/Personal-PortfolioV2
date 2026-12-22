@@ -62,13 +62,13 @@ export const PROJECTS: Project[] = [
     num: '01',
     title: 'Movn Platform',
     tag: 'Monorepo · Web · CRM · API',
-    year: '2025',
-    role: 'Lead Developer',
+    year: '2026',
+    role: 'Sole developer',
     timeline: 'Ongoing',
     swatch: 'var(--purple)',
-    lede: 'A three-app monorepo powering lead intake, quoting, move operations, and customer payments for a moving company.',
-    body: 'Movn ties together a public marketing site, an internal CRM for leads, quotes, users, assignments, and payment review, and a single Express/TypeScript API that owns all PostgreSQL access. Built as a pnpm + Turborepo workspace with shared types, Stripe for deposits and final payments, Google OAuth for CRM login, and Gmail SMTP for outbound mail. Docker Compose gets the whole stack running locally in one command.',
-    stack: ['Vue 3', 'Vite', 'TypeScript', 'Express', 'PostgreSQL', 'Stripe', 'Turborepo', 'Docker'],
+    lede: 'The website, CRM and booking system of a US moving company.',
+    body: 'Movn has served over 100 customers since launching in mid 2026. Its Vue 3 website and CRM share a TypeScript and Express API with over 200 routes backed by PostgreSQL. The booking workflow supports Stripe deposits and final payments, online contract signing, Google Calendar sync and role-based access for staff and contractors.',
+    stack: ['Vue 3', 'TypeScript', 'Express', 'PostgreSQL', 'OpenAI API', 'Stripe API'],
     span: 'tall',
     shape: 'circle',
     link: 'movnbids.com',
@@ -118,7 +118,7 @@ export const PROJECTS: Project[] = [
     timeline: 'Client work across multiple engagements',
     swatch: 'var(--yellow)',
     lede: 'Production Power Apps, automation flows, BI dashboards, and SharePoint structures — built end-to-end for enterprise clients.',
-    body: 'A cross-section of low-code work I have shipped to real clients across Vision Vertex Solutions and independent consulting: canvas Power Apps with bespoke UI, Power Automate flows that wire systems together, Power BI dashboards that turn raw operational data into something a leader can act on, and SharePoint structures sized for actual usage. Open the modal to scroll through screenshots from each.',
+    body: 'At Vision Vertex Solutions I handled most of the work on ROUTE, a document approval system, and supported Spend Plan Tracker for budget requests. Both are in active use. My work covered approval routing, document handling, interface design and database management.',
     stack: ['Power Apps', 'Power Automate', 'Power BI', 'SharePoint', 'Power FX', 'Dataverse'],
     span: 'wide',
     shape: 'sun',
@@ -168,8 +168,8 @@ export const PROJECTS: Project[] = [
     role: 'Creator & Engineer',
     timeline: 'Ongoing',
     swatch: '#58b9a0',
-    lede: 'The game, in context. Live sports data meets transparent statistical analysis.',
-    body: 'NINTH brings schedules, live scores, team standings, player profiles, and matchup analysis into a responsive multi-sport workspace. MLB is its most developed implementation, with live box scores, play-by-play, pitcher workload, and season comparisons. A Python model service combines official statistics and historical features with calibrated projections. Model Lab exposes chronological evaluation and feature contributions so the reasoning behind a projection can be examined. Football, NFL, basketball, and esports workspaces extend the same approach.',
+    lede: 'A baseball forecasting app with a Python model service, an Express API and a Vue interface.',
+    body: 'A baseball forecasting app with a Python model service, an Express API and a Vue interface. NINTH brings schedules, live scores, team standings, player profiles, and matchup analysis into a responsive multi-sport workspace. MLB is its most developed implementation, with live box scores, play-by-play, pitcher workload, and season comparisons. A Python model service combines official statistics and historical features with calibrated projections. Model Lab exposes chronological evaluation and feature contributions so the reasoning behind a projection can be examined. Football, NFL, basketball, and esports workspaces extend the same approach.',
     stack: ['Vue 3', 'TypeScript', 'Express', 'Python', 'LightGBM', 'Chart.js', 'MLB StatsAPI'],
     span: 'wide',
     shape: 'circle',
@@ -183,23 +183,34 @@ for (const project of PROJECTS) {
   project.poster = `/videos/${project.id}.jpg`;
 }
 
-export const SKILLS: SkillGroup[] = [
-  {
-    title: 'Engineering',
-    swatch: 'var(--green)',
-    items: ['C# · .NET 7+', 'TypeScript · Vue · Node', 'Flutter · Dart', 'Python · SQL', 'Docker · DevOps'],
-  },
-  {
-    title: 'Power Platform',
-    swatch: 'var(--yellow)',
-    items: ['Power Apps · Canvas & Model', 'Power Automate Flows', 'Power BI Dashboards', 'Dataverse Modeling', 'Copilot Studio Agents'],
-  },
-  {
-    title: 'Delivery',
-    swatch: 'var(--red)',
-    items: ['Requirements Gathering', 'UI / UX Design', 'API & Integration Design', 'Documentation & READMEs', 'Client Presentations'],
-  },
+const cvSkills = [
+  { title: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'C#', 'SQL'] },
+  { title: 'Web and mobile', items: ['Vue 3', 'React', 'Node.js', 'Express', '.NET', 'Flutter'] },
+  { title: 'Data and tools', items: ['PostgreSQL', 'Docker', 'Git', 'Playwright', 'OpenAI API', 'Stripe API', 'Power Apps', 'Power Automate'] },
 ];
+
+export const SKILLS: SkillGroup[] = cvSkills.map(group => ({ ...group, swatch: 'var(--green)' }));
+
+export const hstack = {
+  id: 'hstack',
+  name: 'Hstack',
+  object: 'Brass armillary',
+  role: 'Developer',
+  detail: 'The tool I use to run coding agents.',
+  problem: 'When several agents work on one task, I need to keep track of their work and decide what to accept.',
+  decisions: [
+    'Hstack splits up a task and chooses a model for each step.',
+    'It has a second model review the work.',
+    'It waits for my approval.',
+  ],
+  delivery: 'A React dashboard replays each run to show where it failed.',
+  stack: ['TypeScript', 'React', 'Node.js'],
+  href: 'https://github.com/Hale17OT/Hstack',
+} as const;
+
+const cvProfile = 'Sole developer of MOVN, the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026. I work mainly in TypeScript, Vue, Node.js and PostgreSQL.';
+const cvAvailability = 'Looking for a full-time remote position from January 2027.';
+const cvLocation = 'Addis Ababa, Ethiopia (UTC+3)';
 
 export const SOCIALS: SocialLink[] = [
   { label: 'github / Hale17OT', href: 'https://github.com/Hale17OT', color: 'var(--green)' },
@@ -209,11 +220,10 @@ export const SOCIALS: SocialLink[] = [
 ];
 
 export const HERO = {
-  name: 'HALLELUJAH ABDISSA',
-  role: 'Independent developer & consultant',
-  location: 'Addis Ababa, Ethiopia',
-  statement:
-    'I build software both ways — custom full-stack code in .NET, TypeScript, and Flutter, and low-code solutions on the Microsoft Power Platform. Working independently from Addis Ababa, taking on engagements across enterprise tooling, mobile apps, and AI work.',
+  name: 'Hallelujah Abdissa',
+  role: 'Software Engineer',
+  location: cvLocation,
+  statement: cvProfile,
   available: true,
   email: 'haleabdissa17@gmail.com',
   cvHref: '/Hallelujah-Abdissa-CV.pdf',
@@ -269,102 +279,27 @@ export interface ServiceItem {
 }
 
 export const PROFILE = {
-  intro:
-    "I'm a software engineer who builds the whole system, not just the screen. My work runs in two lanes that reinforce each other: production applications in C#, .NET, TypeScript, Vue, Node, Flutter, and Python, and enterprise business systems on the Microsoft Power Platform — Power Apps, Power Automate, Dataverse, and SharePoint. I'm most useful when a team has a real operational problem, a messy process, or a prototype that needs to become something people can depend on.",
-  introDetail:
-    "I care about the parts that don't demo well: data ownership, permissions, integration boundaries, error states, tests, and documentation. From Addis Ababa, I've shipped internal software at Ethiopian Airlines, delivered client Power Platform work at Vision Vertex Solutions, built AI-training software at Eaglepoint AI, and have built independent products including Movn and NINTH.",
-  summary:
-    'Dual-stack engineer working across Microsoft Power Platform and custom full-stack products. I turn operational requirements into working applications, automated workflows, and maintainable systems.',
-  based: 'Addis Ababa, Ethiopia · UTC+3',
-  availability: 'Open to contract, consulting, and full-time conversations.',
-  languages: [
-    { name: 'English', level: 'Fluent' },
-    { name: 'Amharic', level: 'Fluent' },
-    { name: 'Arabic', level: 'Basic' },
-  ],
+  intro: cvProfile,
+  introDetail: cvAvailability,
+  summary: cvProfile,
+  based: cvLocation,
+  availability: cvAvailability,
+  languages: [{ name: 'English', level: 'Fluent' }],
   quickFacts: [
-    { label: 'Current', value: 'Consultant at Eaglepoint AI' },
-    { label: 'Also', value: 'Junior Developer, Vision Vertex' },
-    { label: 'Focus', value: 'Business apps · APIs · workflow automation' },
-    { label: 'Education', value: 'BSc Software Engineering, AASTU' },
+    { label: 'Current', value: 'Sole developer, MOVN' },
+    { label: 'Focus', value: 'TypeScript, Vue, Node.js and PostgreSQL' },
+    { label: 'Education', value: 'BSc in Software Engineering, AASTU' },
   ],
-  expertise: [
-    {
-      title: 'Microsoft Power Platform',
-      kicker: '01 / ENTERPRISE APPLICATIONS',
-      items: [
-        'Canvas & model-driven Power Apps',
-        'Power Automate cloud flows & approvals',
-        'Dataverse modeling & security roles',
-        'SharePoint lists, libraries & integration',
-        'Power BI dashboards & operational reporting',
-        'Power FX, custom connectors & advanced formulas',
-        'Copilot Studio agents & AI-assisted workflows',
-      ],
-      evidence: 'Client delivery at Vision Vertex Solutions and independent consulting.',
-    },
-    {
-      title: 'Full-stack engineering',
-      kicker: '02 / CUSTOM SOFTWARE',
-      items: [
-        'C# / .NET APIs and services',
-        'TypeScript, JavaScript, Node.js & Express',
-        'Vue 3 + Vite interfaces',
-        'Flutter / Dart mobile clients',
-        'Python services and data tooling',
-        'PostgreSQL, SQL & relational data modeling',
-        'Docker, DevOps & CI/CD',
-      ],
-      evidence: 'Movn, ShopTR, Safety Checklist, PowerCanvas, NINTH, and this portfolio.',
-    },
-    {
-      title: 'Data, integration & automation',
-      kicker: '03 / SYSTEMS THAT TALK',
-      items: [
-        'REST API and integration design',
-        'Dataverse & SharePoint data architecture',
-        'JWT, OAuth & Stripe integrations',
-        'Business process automation',
-        'Data migration',
-        'AI model evaluation workflows & dataset preparation',
-      ],
-      evidence: 'Movn payments/auth, Eaglepoint AI delivery, and Power Platform client work.',
-    },
-    {
-      title: 'Interface & interactive',
-      kicker: '04 / THE PART PEOPLE TOUCH',
-      items: [
-        'UI/UX design for enterprise tools',
-        'Responsive web and mobile interfaces',
-        'Three.js / WebGL 3D experiences',
-        'Web Audio API and real-time interaction',
-        'Keyboard access, reduced motion & mobile fallbacks',
-      ],
-      evidence: 'Ethiopian Airlines UI work, bespoke Power Apps interfaces, and this 3D portfolio.',
-    },
-    {
-      title: 'Delivery & quality',
-      kicker: '05 / SHIPPING IT PROPERLY',
-      items: [
-        'Requirements gathering & stakeholder sessions',
-        'User acceptance testing',
-        'Automated test suites & validation artifacts',
-        'README documentation & reproducible deliverables',
-        'Client presentations and handover',
-      ],
-      evidence: 'Vision Vertex requirements work, Ethiopian Airlines UAT, and Eaglepoint AI delivery.',
-    },
-  ],
+  expertise: cvSkills.map(group => ({ ...group, kicker: '', evidence: '' })) as ExpertiseGroup[],
   selectedWork: [
     {
       projectId: 'movn',
-      problem:
-        'A moving company’s lead, quote, operations, and payment journey was spread across separate tools, and the customer experience stopped at a form.',
+      problem: 'A US moving company needed a website, CRM and booking system to handle quotes, customer intake and move operations.',
       decisions: [
-        'One Express/TypeScript API owns all PostgreSQL access',
-        'pnpm + Turborepo monorepo with shared types across three apps',
-        'Stripe deposits and final payments, Google OAuth for CRM access',
-        'Docker Compose brings the full stack up in one command',
+        'Built the customer site and staff CRM in Vue 3, with over 200 TypeScript and Express API routes backed by PostgreSQL.',
+        'Recalibrated AI quotes to refer to similar completed jobs. A rules-based calculator takes over on failure or when a quote falls outside set limits, and staff can revise the estimate by chat.',
+        'Used the OpenAI API to list furniture from photos and fill in delivery forms from uploaded documents.',
+        'Added Stripe deposits and final payments, online contract signing, Google Calendar sync and role-based access for staff and contractors.',
       ],
     },
     {
@@ -372,8 +307,8 @@ export const PROFILE = {
       problem:
         'Enterprise teams needed working business systems — not a collection of disconnected low-code demos.',
       decisions: [
-        'Bespoke canvas Power Apps built around the actual workflow',
-        'Power Automate flows that connect systems and approvals',
+        'Built most of ROUTE for document approvals and supported Spend Plan Tracker for budget requests',
+        'Power Automate flows for approval order, SharePoint permissions and meeting scheduling',
         'Dataverse and SharePoint structures sized for real usage',
         'Power BI dashboards that make operational data actionable',
       ],
@@ -452,69 +387,59 @@ export const PROFILE = {
   ],
   experience: [
     {
-      role: 'Mid Level Software Consultant',
-      org: 'Eaglepoint AI',
-      period: 'Mar 2026 — Present',
-      summary:
-        'Software delivery for AI training and software development projects, with an emphasis on verifiable, reproducible outputs.',
+      role: 'Freelance Software Developer',
+      org: 'MOVN (movnbids.com)',
+      period: 'April 2026 to present',
+      summary: 'Sole developer of the website, CRM and booking system.',
       bullets: [
-        'Designed, developed, tested, and maintained application features, APIs, Dockerized services, and supporting test suites.',
-        'Contributed to AI model capability evaluation through software task execution and dataset preparation.',
-        'Produced self-test reports, validation artifacts, README documentation, and reproducible project deliverables.',
-        'Collaborated with team leads and reviewers to resolve implementation issues and maintain quality standards.',
+        'Built and maintain the customer website and staff CRM in Vue 3. The API is written in TypeScript with Express, has over 200 routes and uses PostgreSQL.',
+        'Added AI price quotes and recalibrated them after launch. Each one now refers to similar completed jobs, so new jobs inform later prices. A rules-based calculator takes over when the model fails or its price is outside set limits, and staff can revise the estimate by chat.',
+        "Made two intake tools with the OpenAI API: one lists the furniture in a customer's photo, the other fills in a delivery form from an uploaded document. Also added a website assistant for common questions.",
+        'Set up Stripe for deposits and final payments. Added online contract signing, Google Calendar sync and role-based access for staff and contractors.',
       ],
       current: true,
     },
     {
       role: 'Junior Developer',
       org: 'Vision Vertex Solutions',
-      period: 'Jul 2025 — Present',
-      summary:
-        'Client-facing Power Platform delivery: requirements, application design, workflow automation, and AI agents.',
+      period: 'July 2025 to December 2026',
+      summary: 'Power Platform development for document approvals and budget requests.',
       bullets: [
-        'Developed and deployed custom Power Apps solutions for enterprise business requirements.',
-        'Led or contributed to client requirement-gathering sessions and translated functional needs into application design and architecture.',
-        'Designed and implemented Power Automate flows that automate tasks, integrate systems, and streamline operations.',
-        'Developed interactive AI agents for customer and client needs.',
+        'Joined as an intern and became a junior developer in November 2025. Handled most of the work on ROUTE, a document approval system, and supported Spend Plan Tracker for budget requests. Both are in active use.',
+        'In charge of approval routing, document handling, interface design and database management. Built Power Automate flows for approval order, SharePoint permissions and meeting scheduling.',
+      ],
+    },
+    {
+      role: 'Software Consultant, contract',
+      org: 'Eaglepoint AI',
+      period: 'March 2026 to January 2027',
+      summary: 'Evaluation of AI coding agents and review of AI-written code.',
+      bullets: [
+        'Completed over 150 evaluation tasks on AI coding agents. Began by writing the tests that agents were scored against and explaining where their code went wrong.',
+        'Now review AI-written code to assess whether a repository is eligible for use.',
       ],
       current: true,
     },
     {
       role: 'Software Development Intern',
       org: 'Ethiopian Airlines',
-      period: 'Jul 2024 — Jun 2025',
-      summary:
-        'Built a proprietary internal application and took it through user acceptance with a large group of stakeholders.',
+      period: 'July 2024 to June 2025',
+      summary: 'Flutter and .NET development for ground-crew checks.',
       bullets: [
-        'Developed a high-quality proprietary software application for internal use.',
-        'Used DevOps across the project timeline and created user-facing interfaces.',
-        'Garnered user acceptance in a meeting of over one hundred high-ranking employees around the world.',
-      ],
-    },
-    {
-      role: 'IT Support Intern',
-      org: 'Ethiopian Shipping and Logistics',
-      period: 'Sep 2022 — Dec 2022',
-      summary:
-        'Hands-on IT support while the organization’s data center was being implemented.',
-      bullets: [
-        'Worked as part of the IT support team and helped maintain smooth work orders.',
-        'Diagnosed and resolved hardware, software, and network-related issues.',
-        'Responded to support requests over the phone and remotely.',
+        'Worked on the Flutter screens and C# .NET backend of a system that tracks the checks ground crews must finish before an aircraft can land or take off. Presented it to more than 100 senior employees.',
       ],
     },
   ] as ExperienceItem[],
   education: [
     {
-      degree: 'BSc Software Engineering',
+      degree: 'BSc in Software Engineering',
       school: 'Addis Ababa Science and Technology University',
-      period: 'Jun 2021 — Jun 2025',
-      note: 'School of Engineering',
+      period: '2025',
     },
   ] as EducationItem[],
-  // OWNER: add verified certifications here when available. Nothing is rendered
-  // in this block while the array is empty; no credentials are invented.
-  credentials: [] as { title: string; issuer: string; year: string }[],
+  credentials: [
+    { title: 'Microsoft Certified: Power Platform Functional Consultant Associate (PL-200)', issuer: 'Microsoft', year: '2026', id: 'FB7DBB252DD8EB82' },
+  ],
   services: [
     {
       title: 'Power Apps & business applications',
@@ -564,8 +489,7 @@ export const PROFILE = {
       'Leave documentation that makes the system reproducible.',
     ],
   },
-  contactNote:
-    'If you are working on an enterprise application, a Power Platform rollout, a full-stack product, or an interactive web experience, the best first step is a short conversation about the workflow and the constraints.',
+  contactNote: cvAvailability,
 } as const;
 
 

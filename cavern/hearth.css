@@ -1,0 +1,117 @@
+.brewing .alchemy {
+  grid-column:1;
+  grid-row:1;
+  align-self:stretch;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  place-items:center;
+  padding:2dvh 0 1dvh;
+  min-height:0;
+  container:alchemy / inline-size;
+}
+.alchemy #pool-frame {
+  grid-row:2;
+  position:relative;
+  width:92%;
+  height:98%;
+  min-height:0;
+  display:grid;
+  place-items:center;
+}
+.alchemy .film-controls {grid-row:3;margin-top:1.1dvh}
+.alchemy .tray {grid-row:1}
+.alchemy .tray:not(.tray-fallback) {
+  --rows:1;
+  width:min(98%,113dvh,1120px);
+  height:clamp(90px,18dvh,196px);
+}
+@container alchemy (width < 645px) {
+  .alchemy .tray:not(.tray-fallback) {
+    --rows:2;
+    height:clamp(120px,22dvh,230px);
+  }
+}
+@media (max-aspect-ratio:6/5) and (min-height:481px), (max-width:600px) and (orientation:portrait) {
+  dialog.brewing[open]:not(.profile) {grid-template-rows:58% 42%}
+  .brewing .alchemy {padding:1.25dvh 0 .45dvh}
+  .alchemy .tray:not(.tray-fallback) {height:clamp(112px,17dvh,184px)}
+  .alchemy .film-controls {margin-top:.55dvh}
+}
+@media (max-height:700px) and (orientation:portrait) {
+  dialog.brewing[open]:not(.profile) {grid-template-rows:62% 38%}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .alchemy .tray:not(.tray-fallback) {height:clamp(104px,26dvh,120px);width:98%}
+}
+.tray:not(.tray-fallback) #ingredients {
+  width:100%;
+  height:100%;
+  visibility:hidden;
+}
+.tray:not(.tray-fallback) #ingredients.at-table {visibility:visible}
+.tray:not(.tray-fallback) #ingredients button {
+  position:fixed;
+  touch-action:manipulation;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  container-type:size;
+}
+#ingredients {--tint:#e2ba77}
+.tray:not(.tray-fallback) .bottle-name {
+  display:grid;
+  place-content:center;
+  width:82%;
+  max-width:98cqh;
+  transform:translateY(27%);
+  padding:.16em .06em;
+  border-radius:18% / 38%;
+  color:#321e0e;
+  background:linear-gradient(95deg,#aa7642,#ffe3a8 22%,#ebc486 80%,#926136);
+  box-shadow:inset 0 0 0 1px #6e421966,0 2px 3px #17090088;
+  font:clamp(10px,min(13cqw,17cqh),16px)/1.12 var(--reading);
+  pointer-events:none;
+}
+.tray:not(.tray-fallback) button[aria-pressed=true] .bottle-name,
+.tray:not(.tray-fallback) button:hover .bottle-name,
+.tray:not(.tray-fallback) button:focus-visible .bottle-name {
+  box-shadow:0 0 0 1px #fff4cb,0 0 .86em var(--tint);
+}
+.tray-fallback {width:min(95%,660px);margin:auto}
+.tray-fallback #ingredients {display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem}
+.tray-fallback #ingredients button {
+  width:auto;
+  height:auto;
+  touch-action:manipulation;
+  padding:.45rem .65rem;
+  background:#151719;
+  border:1px solid var(--tint);
+  font-size:15px;
+}
+.tray-fallback #ingredients button[aria-pressed=true] {background:#4e3022}
+.tray-fallback #ingredients button .bottle-name {box-shadow:none;background:none}
+@media (max-width:740px), (max-height:480px) {
+  .tray-fallback #ingredients button {padding:.32rem .45rem}
+}
+
+dialog.idle[open]:not(.profile):not(.roaming) {
+  grid-template-columns:100%;
+  grid-template-rows:minmax(0,1fr) auto;
+}
+dialog.idle:not(.roaming)::backdrop {background:transparent}
+dialog.idle .alchemy {width:min(100%,112dvh);justify-self:center}
+dialog.idle .roam-tools {
+  position:static;
+  transform:none;
+  justify-self:center;
+  margin-bottom:max(1dvh,env(safe-area-inset-bottom));
+}
+dialog.idle.offline::backdrop {background:#0b0b0bdb}
+dialog.pouring .roam-tools {top:auto;bottom:max(1dvh,env(safe-area-inset-bottom))}
+dialog.pouring .film-controls, dialog.pouring .problem {visibility:hidden}
+.brew-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog.pouring .tray button[aria-pressed=true] .bottle-name {opacity:0}
+@container alchemy (width < 645px) {
+  dialog.pouring .tray button:not(:focus-visible) .bottle-name {opacity:0}
+}
+.tray:not(.tray-fallback) .bottle-name span {white-space:pre}
