@@ -55,6 +55,9 @@ a {
   --brass: #ffcd61;
   --focus: #814298;
   --body: #223753;
+  --inventory-sans: Source, 'Inventory Sans Fallback', Arial, sans-serif;
+  --inventory-display: 'Uncial Antiqua', 'Inventory Display Fallback', serif;
+  --inventory-note: Fondamento, 'Inventory Note Fallback', cursive;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -72,10 +75,7 @@ a {
 html {
   background: var(--paper);
   color: var(--body);
-  font:
-    18px/1.42 Source,
-    Arial,
-    sans-serif;
+  font: 18px/1.42 var(--inventory-sans);
   scroll-padding: 1.25rem;
 }
 body {
@@ -111,9 +111,7 @@ button:hover {
 h1,
 h2,
 h3 {
-  font:
-    400 1.4rem/1.2 'Uncial Antiqua',
-    serif;
+  font: 400 1.4rem/1.2 var(--inventory-display);
   color: var(--ink);
 }
 h1 {
@@ -171,7 +169,7 @@ nav a:hover {
   flex-direction: column;
   width: max-content;
   gap: 0;
-  font: italic 400 1.15rem Fondamento;
+  font: italic 400 1.15rem var(--inventory-note);
   text-decoration: none;
   margin-top: 18px;
   color: var(--art);
@@ -182,17 +180,62 @@ nav a:hover {
 }
 .mouth .light {
   opacity: 0.64;
+}
+[data-lamp] :is(.light, .lamp-flicker) {
   transform-box: fill-box;
   transform-origin: center;
+}
+[data-lamp-motion] .lamp-flicker {
+  --flicker-base: 0.82;
+  --flicker-alpha: 1.33;
+  --flicker-scale: 0.87;
+  animation: lamp-flicker 1.698s linear infinite;
+}
+[data-lamp-paused] .lamp-flicker {
+  animation-play-state: paused;
+}
+/* Sample the slow breath and two faster ripples over one seamless period. */
+@keyframes lamp-flicker {
+  0% { opacity: calc(var(--flicker-base) + 0.0000 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0000 * var(--flicker-scale))); }
+  3.125% { opacity: calc(var(--flicker-base) + 0.0544 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0544 * var(--flicker-scale))); }
+  6.25% { opacity: calc(var(--flicker-base) + 0.0406 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0406 * var(--flicker-scale))); }
+  9.375% { opacity: calc(var(--flicker-base) + 0.0317 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0317 * var(--flicker-scale))); }
+  12.5% { opacity: calc(var(--flicker-base) + 0.0269 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0269 * var(--flicker-scale))); }
+  15.625% { opacity: calc(var(--flicker-base) + 0.1087 * var(--flicker-alpha)); transform: scale(calc(1 + 0.1087 * var(--flicker-scale))); }
+  18.75% { opacity: calc(var(--flicker-base) + 0.0979 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0979 * var(--flicker-scale))); }
+  21.875% { opacity: calc(var(--flicker-base) + 0.0993 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0993 * var(--flicker-scale))); }
+  25% { opacity: calc(var(--flicker-base) + 0.0380 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0380 * var(--flicker-scale))); }
+  28.125% { opacity: calc(var(--flicker-base) + 0.0993 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0993 * var(--flicker-scale))); }
+  31.25% { opacity: calc(var(--flicker-base) + 0.0979 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0979 * var(--flicker-scale))); }
+  34.375% { opacity: calc(var(--flicker-base) + 0.1087 * var(--flicker-alpha)); transform: scale(calc(1 + 0.1087 * var(--flicker-scale))); }
+  37.5% { opacity: calc(var(--flicker-base) + 0.0269 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0269 * var(--flicker-scale))); }
+  40.625% { opacity: calc(var(--flicker-base) + 0.0317 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0317 * var(--flicker-scale))); }
+  43.75% { opacity: calc(var(--flicker-base) + 0.0406 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0406 * var(--flicker-scale))); }
+  46.875% { opacity: calc(var(--flicker-base) + 0.0544 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0544 * var(--flicker-scale))); }
+  50% { opacity: calc(var(--flicker-base) + 0.0000 * var(--flicker-alpha)); transform: scale(calc(1 + 0.0000 * var(--flicker-scale))); }
+  53.125% { opacity: calc(var(--flicker-base) + -0.0544 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0544 * var(--flicker-scale))); }
+  56.25% { opacity: calc(var(--flicker-base) + -0.0406 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0406 * var(--flicker-scale))); }
+  59.375% { opacity: calc(var(--flicker-base) + -0.0317 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0317 * var(--flicker-scale))); }
+  62.5% { opacity: calc(var(--flicker-base) + -0.0269 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0269 * var(--flicker-scale))); }
+  65.625% { opacity: calc(var(--flicker-base) + -0.1087 * var(--flicker-alpha)); transform: scale(calc(1 + -0.1087 * var(--flicker-scale))); }
+  68.75% { opacity: calc(var(--flicker-base) + -0.0979 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0979 * var(--flicker-scale))); }
+  71.875% { opacity: calc(var(--flicker-base) + -0.0993 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0993 * var(--flicker-scale))); }
+  75% { opacity: calc(var(--flicker-base) + -0.0380 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0380 * var(--flicker-scale))); }
+  78.125% { opacity: calc(var(--flicker-base) + -0.0993 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0993 * var(--flicker-scale))); }
+  81.25% { opacity: calc(var(--flicker-base) + -0.0979 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0979 * var(--flicker-scale))); }
+  84.375% { opacity: calc(var(--flicker-base) + -0.1087 * var(--flicker-alpha)); transform: scale(calc(1 + -0.1087 * var(--flicker-scale))); }
+  87.5% { opacity: calc(var(--flicker-base) + -0.0269 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0269 * var(--flicker-scale))); }
+  90.625% { opacity: calc(var(--flicker-base) + -0.0317 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0317 * var(--flicker-scale))); }
+  93.75% { opacity: calc(var(--flicker-base) + -0.0406 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0406 * var(--flicker-scale))); }
+  96.875% { opacity: calc(var(--flicker-base) + -0.0544 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0544 * var(--flicker-scale))); }
+  100% { opacity: calc(var(--flicker-base) + -0.0000 * var(--flicker-alpha)); transform: scale(calc(1 + -0.0000 * var(--flicker-scale))); }
 }
 .mouth:is(:hover, :focus) span {
   text-decoration: underline;
 }
 
 :is(figcaption, .caption) {
-  font:
-    italic 400 1.15rem/1.1 Fondamento,
-    cursive;
+  font: italic 400 1.15rem/1.1 var(--inventory-note);
   transform: rotate(-3deg);
   color: var(--accent);
 }
@@ -225,10 +268,7 @@ details[open] .item > span:first-child {
 }
 .item .description {
   color: var(--body);
-  font:
-    400 1rem/1.42 Source,
-    Arial,
-    sans-serif;
+  font: 400 1rem/1.42 var(--inventory-sans);
   letter-spacing: 0;
   display: block;
   margin-top: 0.42rem;
@@ -526,9 +566,7 @@ header {
 .filing span {
   display: inline-block;
   color: var(--accent);
-  font:
-    italic 400 1.24rem/1.2 Fondamento,
-    cursive;
+  font: italic 400 1.24rem/1.2 var(--inventory-note);
   transform: rotate(-2deg);
   margin-left: 4px;
 }
@@ -786,7 +824,7 @@ button {
     display: flex;
     flex-direction: column;
     color: var(--art);
-    font: italic 400 clamp(23px, 3vw, 36px) Fondamento;
+    font: italic 400 clamp(23px, 3vw, 36px) var(--inventory-note);
     gap: 0;
     text-decoration: none;
   }
@@ -800,10 +838,6 @@ button {
   }
   .ending:hover {
     text-decoration: underline;
-  }
-  .ending .light {
-    transform-box: fill-box;
-    transform-origin: center;
   }
   .job {
     position: relative;
@@ -821,7 +855,7 @@ button {
     border-radius: 51% 46% 49% 44%;
     background: #eeb960;
     color: #162b55;
-    font: 400 16px 'Uncial Antiqua';
+    font: 400 16px var(--inventory-display);
     opacity: 0;
   }
   .wax {
@@ -929,7 +963,7 @@ button {
       width: 29px;
       height: 29px;
       left: -1px;
-      font: 400 21px/1 Source;
+      font: 400 21px/1 var(--inventory-sans);
     }
     .chapter h2 {
       font-size: min(7.15vw, 30px);

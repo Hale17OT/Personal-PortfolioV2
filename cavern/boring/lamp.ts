@@ -3,6 +3,7 @@ import { sign, papers } from './paper'
 import { arc, clamp, ease, player } from './perform'
 
 function lantern(link: HTMLElement, signal: AbortSignal, wake: () => void) {
+  const flicker = link.querySelector<SVGElement>('.lamp-flicker')!
   const light = link.querySelector<SVGElement>('.light')!
   const depths = link.querySelector<SVGElement>('.depths')!
   const waterfall = link.querySelector<SVGElement>('.cascade')!
@@ -41,11 +42,18 @@ function lantern(link: HTMLElement, signal: AbortSignal, wake: () => void) {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   }
   function paint(time: number, fire: number, dusk: number, still: boolean) {
-    const flicker = still
-      ? 0
-      : 0.09 * Math.sin(time * 0.0037) + 0.034 * Math.sin(time * 0.027) + 0.018 * Math.sin(time * 0.057)
-    light.style.opacity = String(clamp(0.54 + 0.56 * fire + flicker))
-    light.style.transform = 'scale(' + (1 + fire * 1.23 + flicker) + ')'
+    const opacity = 0.54 + 0.56 * fire
+    const peak = clamp(opacity + 0.142)
+    const scale = 1 + fire * 1.23
+    light.style.opacity = String(still ? clamp(opacity) : peak)
+    light.style.transform = 'scale(' + scale + ')'
+    // The wrapper modulates the same glow. Its relative opacity and scale
+    // reproduce the original additive flicker, including saturated light.
+    if (!still) {
+      flicker.style.setProperty('--flicker-base', String(opacity / peak))
+      flicker.style.setProperty('--flicker-alpha', String(1 / peak))
+      flicker.style.setProperty('--flicker-scale', String(1 / scale))
+    }
     depths.style.opacity = String(dusk)
     flies.style.opacity = String(dusk)
     if (dusk > 0) {
@@ -61,13 +69,14 @@ function lantern(link: HTMLElement, signal: AbortSignal, wake: () => void) {
         fly.setAttribute('opacity', String(arc(f, 0, 1)))
       })
   }
-  return { link, point, state, paint }
+  return { point, state, paint }
 }
 
 export function illuminate(read: () => void) {
   const controller = new AbortController()
   const { signal } = controller
   const get = (s: string) => document.querySelector<HTMLElement>(s)!
+  const app = get('#app')
   const wet = get('.wet'),
     ember = get('.ember'),
     thread = get('.thread'),
@@ -145,12 +154,20 @@ export function illuminate(read: () => void) {
     home = 0,
     drying = 0
   let frozen = false
+  let origin = { x: 0, y: 0 }
+  let destination = { x: 0, y: 0 }
+  function syncFlicker() {
+    app.toggleAttribute('data-lamp-motion', !still)
+    app.toggleAttribute('data-lamp-paused', frozen || document.hidden)
+  }
   function wake() {
     if (!raf && !document.hidden && !frozen) raf = requestAnimationFrame(frame)
   }
   function measure() {
     dirty = false
     read()
+    origin = lamps[0].point()
+    destination = lamps[1].point()
     for (const a of actors) {
       a.fit()
       const b = a.svg.getBoundingClientRect()
@@ -174,8 +191,6 @@ export function illuminate(read: () => void) {
     const changed = dirty
     if (dirty) measure()
     time += dt
-    const origin = lamps[0].point(),
-      destination = lamps[1].point()
     const atHeader = origin.y > -55 && origin.y < innerHeight + 55
     const atEnding = destination.y < innerHeight + Math.min(innerWidth * 0.21, 248)
     const here = atHeader && lamps[0].state()
@@ -190,11 +205,13 @@ export function illuminate(read: () => void) {
     )
     const approach = clamp(1 - Math.hypot(origin.x - pointerX, origin.y - pointerY) / 280)
     near += (approach - near) * (1 - Math.exp(-dt / 100))
+    if (Math.abs(approach - near) < 0.001) near = approach
     const oldDusk = dusk
+    const oldArrival = arrival
     dusk = still ? 0 : clamp(dusk + ((hot ? 1 : -1) * dt) / 800)
     const light = ease(dusk)
     arrival = still ? 1 : clamp(arrival + dt / 1820)
-    if (changed || switched || arrival < 1 || oldDusk !== dusk || still) {
+    if (changed || switched || oldArrival !== arrival || oldDusk !== dusk || still) {
       tide(dusk, source)
       sky.style.opacity = String(light)
       const angle = endingSource
@@ -217,17 +234,19 @@ export function illuminate(read: () => void) {
         (endingSource ? 0 : light) +
         0.8 * arc(arrival, 0, 0.46) -
         0.46 * (1 - ease(arrival, 0, 0.14))
-    if (still || atHeader) lamps[0].paint(time, fire, still ? 1 : endingSource ? 0 : light, still)
+    const headerDepth = endingSource ? 0 : light
+    if (still || atHeader) lamps[0].paint(time, fire, still ? 1 : headerDepth, still)
     const travel = ease(arrival, 0.22, 0.93)
     const returnToLamp = chosen ? 0 : 1 - ease(end - scrollY, 0, Math.min(450, innerHeight * 0.57))
     home += (returnToLamp - home) * (1 - Math.exp(-dt / 155))
     if (Math.abs(home - returnToLamp) < 0.001) home = returnToLamp
+    const endingDepth = Math.max(home, endingSource ? light : 0)
     if (atEnding || still) {
       const close = clamp(1 - Math.hypot(destination.x - pointerX, destination.y - pointerY) / 390)
       lamps[1].paint(
         time,
         still ? 1 : 0.18 + home + 0.4 * close + (endingSource ? light : 0),
-        still ? 1 : Math.max(home, endingSource ? light : 0),
+        still ? 1 : endingDepth,
         still,
       )
     }
@@ -258,6 +277,7 @@ export function illuminate(read: () => void) {
       (destination.y - goal - lag + scrollY) * home +
       90 * Math.sin(Math.PI * home)
     const ink = Math.max(0, goal + lag - threadTop) * travel
+    let trailMoving = false
     if (!still) {
       let prev = { x, y }
       for (const [i, star] of trail.entries()) {
@@ -268,7 +288,9 @@ export function illuminate(read: () => void) {
         const follow = 1 - Math.exp(-dt / 37)
         star.x += (prev.x - star.x) * follow
         star.y += (prev.y - star.y) * follow
-        const amount = clamp(Math.hypot(star.x - x, star.y - y) / 34) * (1 - i * 0.117)
+        const distance = Math.hypot(star.x - x, star.y - y)
+        const amount = distance < 0.25 ? 0 : clamp(distance / 34) * (1 - i * 0.117)
+        trailMoving ||= amount > 0 && home < 1
         if (amount > 0.01)
           star.el.style.transform = `translate3d(${star.x + Math.sin(i * 3 + time * 0.006) * 6}px,${star.y + Math.cos(i * 5 + time * 0.006) * 6}px,0) scale(${amount})`
         star.el.style.opacity = String(amount * (1 - home))
@@ -335,7 +357,8 @@ export function illuminate(read: () => void) {
       }
     }
     const paperMoving = page.tick(dt, position - scrollY, still)
-    if (!still && (playing || paperMoving || atHeader || atEnding)) wake()
+    const depthsMoving = (atHeader && headerDepth > 0) || (atEnding && endingDepth > 0)
+    if (!still && (playing || paperMoving || near !== approach || trailMoving || depthsMoving)) wake()
     else last = 0
   }
   function invalidate() {
@@ -354,20 +377,31 @@ export function illuminate(read: () => void) {
     { signal, passive: true },
   )
   window.addEventListener('resize', invalidate, { signal })
-  document.addEventListener(
-    'pointermove',
-    (e) => {
-      pointerX = e.clientX
-      pointerY = e.clientY
-    },
-    { signal },
-  )
+  function trackPointer(e: PointerEvent) {
+    if (e.pointerType === 'touch' && !e.isPrimary) return
+    pointerX = e.clientX
+    pointerY = e.clientY
+    if (!still) wake()
+  }
+  function clearPointer() {
+    pointerX = pointerY = -999
+    if (!still) wake()
+  }
+  document.addEventListener('pointermove', trackPointer, { signal, passive: true })
+  document.addEventListener('pointerdown', trackPointer, { signal, passive: true })
+  document.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch' && e.isPrimary) clearPointer()
+  }, { signal, passive: true })
+  document.addEventListener('pointercancel', clearPointer, { signal })
+  document.documentElement.addEventListener('pointerleave', clearPointer, { signal })
   document.addEventListener(
     'visibilitychange',
     () => {
       cancelAnimationFrame(raf)
       raf = last = 0
-      wake()
+      if (document.hidden) clearPointer()
+      syncFlicker()
+      invalidate()
     },
     { signal },
   )
@@ -376,18 +410,22 @@ export function illuminate(read: () => void) {
       still = value
       if (still) arrival = 1
       if (still) page.tick(0, 0, true)
+      syncFlicker()
       invalidate()
     },
     suspend(value: boolean) {
       frozen = value
       cancelAnimationFrame(raf)
       raf = last = 0
+      syncFlicker()
       if (!value) invalidate()
     },
     destroy() {
       controller.abort()
       observer.disconnect()
       cancelAnimationFrame(raf)
+      app.removeAttribute('data-lamp-motion')
+      app.removeAttribute('data-lamp-paused')
     },
   }
 }

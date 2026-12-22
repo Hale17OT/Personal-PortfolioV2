@@ -12,7 +12,7 @@
 <path fill="#223656" d="M51 91L62 70 73 64 79 50 94 41 88 56 74 71 74 92M133 93L128 67 119 56 118 43 134 66 148 92"/>
 <path d="M98 24L101 42 104 24 113 35 116 24 133 46 128 31" fill="#101a31"/>
 <path d="M110 26V59M105 60L110 54 115 60" stroke="#c99951" stroke-width="1"/>
-<g clip-path="url(#cavity)"><circle class="light" cx="110" cy="67" r="40" fill="url(#coal)"/>
+<g clip-path="url(#cavity)"><g class="lamp-flicker"><circle class="light" cx="110" cy="67" r="40" fill="url(#coal)"/></g>
 <g class="depths" opacity="0">
 <path fill="#5982a1" d="M61 57l8 4 6 -6 2 25 16 8H52l10 -8Z"/>
 <path class="cascade" stroke-dasharray="5 3" stroke="#b5f0fa" d="M64 60l-2 18m6 -19 -3 25m8 -28 1 18m-6 -1v12m-11 -1h20m-10 4h14"/>

@@ -25,6 +25,43 @@
   font-display: swap;
 }
 
+/* Match the widths and vertical metrics of the inventory fonts while they load. */
+@font-face {
+  font-family: 'Inventory Sans Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  font-weight: 200 599;
+  size-adjust: 87.88%;
+  ascent-override: 116.52%;
+  descent-override: 45.51%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inventory Sans Fallback';
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  font-weight: 600 900;
+  size-adjust: 87.88%;
+  ascent-override: 116.52%;
+  descent-override: 45.51%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inventory Display Fallback';
+  src: local('Georgia'), local('Liberation Serif');
+  size-adjust: 129.48%;
+  ascent-override: 76.14%;
+  descent-override: 25.49%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inventory Note Fallback';
+  src: local('Georgia Italic'), local('Liberation Serif Italic');
+  font-style: italic;
+  size-adjust: 95.26%;
+  ascent-override: 105.59%;
+  descent-override: 39.67%;
+  line-gap-override: 0%;
+}
+
 :root {
   --display: 'Uncial Antiqua', Source;
   --reading: Fondamento, Source;
