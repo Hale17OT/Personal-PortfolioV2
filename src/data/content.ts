@@ -208,7 +208,7 @@ export const hstack = {
   href: 'https://github.com/Hale17OT/Hstack',
 } as const;
 
-const cvProfile = 'Sole developer of MOVN, the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026. I work mainly in TypeScript, Vue, Node.js and PostgreSQL.';
+const cvProfile = 'Software engineer with over two and a half years of experience building web and mobile applications, from the database to the screens people use. I work mainly in TypeScript, Vue, Node.js and PostgreSQL. In 2026 I built and launched a live product on my own while working as a developer on a company team. I like roles that cover many parts of a product.';
 const cvAvailability = 'Looking for a full-time remote position from January 2027.';
 const cvLocation = 'Addis Ababa, Ethiopia (UTC+3)';
 
@@ -390,8 +390,9 @@ export const PROFILE = {
       role: 'Freelance Software Developer',
       org: 'MOVN (movnbids.com)',
       period: 'April 2026 to present',
-      summary: 'Sole developer of the website, CRM and booking system.',
+      summary: 'Full-stack development for a US moving company.',
       bullets: [
+        'Sole developer of the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026.',
         'Built and maintain the customer website and staff CRM in Vue 3. The API is written in TypeScript with Express, has over 200 routes and uses PostgreSQL.',
         'Added AI price quotes and recalibrated them after launch. Each one now refers to similar completed jobs, so new jobs inform later prices. A rules-based calculator takes over when the model fails or its price is outside set limits, and staff can revise the estimate by chat.',
         "Made two intake tools with the OpenAI API: one lists the furniture in a customer's photo, the other fills in a delivery form from an uploaded document. Also added a website assistant for common questions.",

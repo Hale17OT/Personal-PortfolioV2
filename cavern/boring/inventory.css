@@ -915,7 +915,7 @@ button {
   #expertise ul[style*='height'] {
     background: linear-gradient(90deg, #ce841996, transparent 85%) left -6em/100% 2px no-repeat;
   }
-  @media (min-width: 851px) and (max-height: 825px) {
+  @media (min-width: 851px) and (max-height: 960px) {
     .travel {
       display: flex;
       gap: 18px;
@@ -1429,5 +1429,25 @@ button {
   }
   li + li {
     margin: 0;
+  }
+}
+
+/* Keep the way into the cavern on short screens: the profile runs on as one paragraph. */
+@media screen and (min-width: 851px) and (max-height: 800px) {
+  .intro p {
+    display: inline;
+  }
+  .intro p + p::before {
+    content: ' ';
+  }
+  .lead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+}
+@media screen and (min-width: 851px) and (max-height: 640px) {
+  .lead a[download] span {
+    display: none;
   }
 }

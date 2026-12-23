@@ -37,10 +37,10 @@ Scroll headings also take the cavern's voice. Facts stay plain. Boring mode keep
 
 ## 2. The CV
 
-Source of truth: `Hallelujah_Abdissa_Software_Engineer_2026-12.pdf`, now copied to `cavern-public/` and `public/` as `Hallelujah-Abdissa-CV.pdf`. Where older copy disagrees, the CV wins. Never invent. Do not put the phone number in page text. NINTH copy never uses gambling words, and NINTH gets **no** repository link, because its public README uses them.
+Source of truth: `Hallelujah_Abdissa_Software_Engineer_2026-12-23.pdf`, now copied to `cavern-public/` and `public/` as `Hallelujah-Abdissa-CV.pdf`. Where older copy disagrees, the CV wins. Never invent. Do not put the phone number in page text. NINTH copy never uses gambling words, and NINTH gets **no** repository link, because its public README uses them.
 
 - **Role everywhere:** Software Engineer. Also in page metadata, the no-script page and the masthead.
-- **Profile:** "Sole developer of MOVN, the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026. I work mainly in TypeScript, Vue, Node.js and PostgreSQL."
+- **Profile:** "Software engineer with over two and a half years of experience building web and mobile applications, from the database to the screens people use. I work mainly in TypeScript, Vue, Node.js and PostgreSQL. In 2026 I built and launched a live product on my own while working as a developer on a company team. I like roles that cover many parts of a product."
 - **Availability:** "Looking for a full-time remote position from January 2027."
 - **Location:** Addis Ababa, Ethiopia (UTC+3). Fluent English. List no other languages, as on the CV.
 - **Experience,** in this order, with the CV's own bullets:
