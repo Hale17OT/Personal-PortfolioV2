@@ -1,16 +1,13 @@
 import { createApp } from 'vue'
+import { startLoad } from './model'
 import { reveal } from './inkTransition'
+import { prewarmOnIdle } from './prewarm'
 
 async function start() {
-  const boring = new URLSearchParams(location.search).get('mode') === 'boring'
+  const boring = new URLSearchParams(location.search).get('mode') !== 'cavern'
   if (boring) {
-    const title = 'Hallelujah Abdissa · Software Engineer'
     const description =
       'Hallelujah Abdissa is a Software Engineer in Addis Ababa, Ethiopia (UTC+3), looking for a full-time remote position from January 2027.'
-    document.title = title
-    document
-      .querySelectorAll<HTMLMetaElement>('meta[property="og:title"],meta[name="twitter:title"]')
-      .forEach((meta) => (meta.content = title))
     document
       .querySelectorAll<HTMLMetaElement>(
         'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]',
@@ -26,13 +23,23 @@ async function start() {
     const { default: Inventory } = await import('./boring/Inventory.vue')
     createApp(Inventory).mount('#app')
     await reveal('boring')
+    prewarmOnIdle()
   } else {
+    const title = 'Hallelujah Abdissa · Software Engineer · The Ink Cavern'
+    document.title = title
+    document
+      .querySelectorAll<HTMLMetaElement>('meta[property="og:title"],meta[name="twitter:title"]')
+      .forEach((meta) => (meta.content = title))
+    const load = startLoad()
     const [{ default: App }] = await Promise.all([
       import('./App.vue'),
       import('./cavern.css'),
       import('./scroll.css'),
-    ])
-    createApp(App).mount('#app')
+    ]).catch(error => {
+      load.controller.abort()
+      throw error
+    })
+    createApp(App, { initialLoad: load }).mount('#app')
     await reveal('cavern')
   }
 }

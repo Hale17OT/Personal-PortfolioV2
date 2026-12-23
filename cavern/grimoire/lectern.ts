@@ -235,6 +235,7 @@ export function lectern(scene: T.Scene, candle: PlaceCandle) {
   }
   finish(book)
   let reading: boolean | undefined
+  let disposed = false
   let lettered = false
   const illustration = new Image(420, 390)
   illustration.src =
@@ -316,12 +317,15 @@ export function lectern(scene: T.Scene, candle: PlaceCandle) {
   }
   paint(false)
   void loadLettering().then(loaded => {
-    if (!loaded) return
+    if (!loaded || disposed) return
     lettered = true
     if (!reading) {
       reading = undefined
       paint(false)
     }
   })
-  return { book, paint }
+  return { book, paint, dispose() {
+    disposed = true
+    illustration.onload = flourish.onload = null
+  } }
 }

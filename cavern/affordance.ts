@@ -1,7 +1,9 @@
+import { indexWhenIdle } from './picking'
 import * as T from 'three'
 import { destinationNames, hstack, ingredients, relicNames } from './content'
+import type { createFox } from './fox'
 
-export type Target = 'house' | 'cauldron' | 'grimoire' | 'armillary' | { relic: number } | { ingredient: number }
+export type Target = 'house' | 'cauldron' | 'grimoire' | 'armillary' | 'fox' | { relic: number } | { ingredient: number }
 export function key(target: Target) {
   return typeof target === 'string'
     ? target
@@ -10,6 +12,7 @@ export function key(target: Target) {
       : 'ingredient' + target.ingredient
 }
 function label(target: Target) {
+  if (target === 'fox') return 'Fox'
   if (target === 'armillary') return hstack.object + ' · ' + hstack.name
   if (target === 'grimoire') return 'Grimoire · Contents'
   if (target === 'cauldron') return 'Cauldron · Projects'
@@ -59,15 +62,17 @@ export function affordance(
   camera: T.PerspectiveCamera,
   canvas: HTMLCanvasElement,
   objects: Map<T.Object3D, Target>,
+  fox?: ReturnType<typeof createFox>,
 ) {
   const entries = [...objects].map(([object, target]) => {
-    const box = new T.Box3().setFromObject(object)
+    const box = target === 'fox' ? fox!.bounds.clone() : new T.Box3().setFromObject(object)
     const center = object.worldToLocal(box.getCenter(new T.Vector3()))
-    // The paint extends well beyond the handle and must not drag its hit anchor into empty air.
-    if (key(target) === 'relic5') center.set(0, -.05, 0)
+    // Aim above the fox and pot lip at surfaces the visitor can actually see.
+    if (key(target) === 'relic1') center.set(0, .25, .218)
+    if (key(target) === 'relic5') center.set(0, -.16, 0)
     const local = box.clone().applyMatrix4(object.matrixWorld.clone().invert())
     const size = box.getSize(new T.Vector3())
-    const strength = shimmer(object)
+    const strength = target === 'fox' ? { value: 0 } : shimmer(object)
     const light = new T.Vector3()
     return {
       object,
@@ -85,7 +90,7 @@ export function affordance(
       id: key(target),
     }
   })
-  const flies = entries.map((entry) => entry.light)
+  const flies = entries.filter(entry => entry.target !== 'fox').map(entry => entry.light)
   const ray = new T.Raycaster()
   const ndc = new T.Vector2(),
     point = new T.Vector3()
@@ -103,14 +108,15 @@ export function affordance(
     object.traverse((o) => {
       if (o instanceof T.Mesh && !o.visible) rayObjects.push(o)
     })
+  const cancelIndex = indexWhenIdle(rayObjects)
   const hits: T.Intersection[] = []
   let width = 1,
     height = 1
-  function first(x: number, y: number) {
+  function first(x: number, y: number, includeObstructions = false) {
     ndc.set((2 * x) / width - 1, 1 - (2 * y) / height)
     ray.setFromCamera(ndc, camera)
     hits.length = 0
-    if (!entries.some((e) => ray.ray.intersectsBox(e.box))) return
+    if (!includeObstructions && !entries.some((e) => ray.ray.intersectsBox(e.box))) return
     ray.intersectObjects(rayObjects, false, hits)
     for (const { object } of hits) {
       let part: T.Object3D | null = object
@@ -124,23 +130,25 @@ export function affordance(
   }
   function pick(x: number, y: number) {
     if (x < 0 || y < 0 || x > width || y > height) return
-    const exact = first(x, y)
-    if (exact) return exact
-    const obstruction = hits[0]?.distance ?? Infinity
-    return entries
-      .filter(
+    const nearby = entries.filter(
         (e) =>
           e.z < 1 &&
           e.z > -1 &&
           Math.abs(e.x - x) <= 22 &&
           Math.abs(e.y - y) <= 22 &&
-          // Don't expand the lattice's touch area onto a foreground candle.
-          (e.target !== 'armillary' || obstruction >= camera.position.distanceTo(e.object.position) - .22) &&
           e.x >= 0 &&
           e.x < width &&
           e.y >= 0 &&
           e.y < height,
       )
+    const exact = first(x, y, nearby.some(e => e.id === 'relic1' || e.id === 'armillary' || e.id === 'fox'))
+    if (exact) return exact
+    const foremost = hits[0]
+    return nearby
+      .filter(e => !foremost ||
+        // Keep a foreground candle or nearer prop from activating what's behind it.
+        (e.target !== 'armillary' || foremost.distance >= camera.position.distanceTo(e.object.position) - .22) &&
+        (e.target !== 'fox' || foremost.distance >= camera.position.distanceTo(fox!.center) - .22))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
       .find((e) => first(e.x, e.y) === e.target)?.target
   }
@@ -151,6 +159,7 @@ export function affordance(
     sequence = 0,
     timer = 0,
     active = false
+  let tagX = 0, tagY = 0
   function hide() {
     chosen = ''
     tag.hidden = true
@@ -164,6 +173,8 @@ export function affordance(
     const e = entries.find((item) => item.id === chosen)
     tag.hidden = true
     if (!active || !e || e.z >= 1 || e.z <= -1 || e.x < 0 || e.x > width || e.y < 0 || e.y > height) return
+    tagX = e.x
+    tagY = e.y
     const host = document.querySelector('dialog.roaming') || canvas.parentElement
     if (!host || document.querySelector('.plate')) return
     if (tag.parentElement !== host) host.append(tag)
@@ -182,7 +193,8 @@ export function affordance(
     const relics = entries.filter(item => Math.abs(item.z) < 1 &&
       (item === e || item.id === 'house' || item.id === 'armillary' || item.id.startsWith('relic'))).map(item => {
       const bounds = new T.Box3()
-      item.object.traverseVisible(node => {
+      if (item.target === 'fox') bounds.copy(item.box).applyMatrix4(projection)
+      else item.object.traverseVisible(node => {
         if (!(node instanceof T.Mesh)) return
         if (!node.geometry.boundingBox) node.geometry.computeBoundingBox()
         transform.multiplyMatrices(projection, node.matrixWorld)
@@ -201,7 +213,6 @@ export function affordance(
     const above = (own?.top ?? e.y - 30) - h - 14
     const below = (own?.bottom ?? e.y + 30) + 12
     const candidates = [[x, above], [x, below]]
-    const brush = relics.find(item => item.id === 'relic5')
     // Include the boundaries of the free spaces around controls. Clamping
     // keeps a visible focus marker even when no completely clear slot exists.
     const xs = [x, margin, width - w - margin]
@@ -225,7 +236,7 @@ export function affordance(
         Math.max(0, Math.abs(top - y) - h / 2))
       const obstruction = overlap(relics) + Math.max(0, 36 - clearance) * w
       const score = Math.hypot(left - x, top - y) + obstruction / h +
-        (own ? overlap([own]) : 0) + (brush ? overlap([brush]) : 0)
+        (own ? overlap([own]) : 0)
       if (controls === bestControls && score >= bestScore) continue
       bestControls = controls
       bestScore = score
@@ -259,6 +270,7 @@ export function affordance(
       hide()
       while (queue.length) {
         const e = queue.shift()!
+        if (e.target === 'fox') continue
         if (first(e.x, e.y) !== e.target) continue
         chosen = e.id
         place()
@@ -282,14 +294,24 @@ export function affordance(
       strength.value = room ? 0.067 * pulse + e.lift * 0.6 + (focused ? 0.28 : 0) : 0
       if (typeof e.target === 'object' && 'ingredient' in e.target) {
         if (room) object.position.y = 0.115 * e.lift
-      } else if (e.id === 'house' || e.id.startsWith('relic'))
-        object.position.y += e.lift * (e.id === 'relic5' ? 0.011 : 0.026)
+      } else if (e.id === 'house' || (e.id.startsWith('relic') && e.id !== 'relic1' && e.id !== 'relic5'))
+        object.position.y += e.lift * 0.026
       if (!room) continue
       // Aim just right of the hub from the oblique desktop seat. The candle
       // overlaps the lower-left quadrant there, but sits to the right on phones.
       if (e.target === 'armillary') center.set(width > height ? .063 : 0, 0, 0)
-      object.localToWorld(point.copy(center))
-      e.box.copy(e.local).applyMatrix4(object.matrixWorld)
+      if (e.target === 'fox') {
+        if (!fox!.root.visible) {
+          e.z = 2
+          delete canvas.dataset.fox
+          continue
+        }
+        point.copy(fox!.center)
+        e.box.copy(fox!.bounds)
+      } else {
+        object.localToWorld(point.copy(center))
+        e.box.copy(e.local).applyMatrix4(object.matrixWorld)
+      }
       const a = t * 1.3 + i * 2
       light.copy(point)
       const side = e.id === 'grimoire' ? -0.54 : Math.min(0.23, size.x * 0.34)
@@ -306,6 +328,10 @@ export function affordance(
       canvas.dataset[e.id] = JSON.stringify([e.x, e.y])
     }
     if (!room) hide()
+    else if (chosen === 'fox') {
+      const e = entries.find(entry => entry.target === 'fox')
+      if (e && (e.z >= 1 || tag.hidden || Math.hypot(e.x - tagX, e.y - tagY) > 6)) place()
+    }
   }
   return {
     update,
@@ -316,6 +342,7 @@ export function affordance(
     interrupt,
     focused: (id: string) => chosen === id,
     dispose() {
+      cancelIndex()
       interrupt()
       tag.remove()
     },

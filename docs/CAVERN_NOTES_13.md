@@ -2,6 +2,8 @@
 
 Owner delegated the direction. This file is the locked brief for the work. Evidence and the before captures are in `output/notes13/` (untracked). The annotated frames are in `E:/Hale/Hex/local/annotations/1797893626905-6e234d1b4269246e55d313366515e0db.hexannotation/`.
 
+The later placement pass seats the ShopTR purse on the stones behind the fox and the PowerCanvas brush upright in the brass desk pot. The table below records the original review.
+
 ## Art direction: "the room does the pointing"
 
 The cavern keeps its realism, palette, cameras, films, pours, fox, frog, broom and scrolls. Controls that look like a website laid over the room go away. Their jobs move into things that could be in the room. Everything clickable is marked the same way, by the cave's own light.

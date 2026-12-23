@@ -241,10 +241,10 @@ async function retryJourney(browser, url) {
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   try {
     const failExport = route => route.abort()
-    await page.route('**/spring.glb', failExport)
+    await page.route(/\/spring(?:-phone)?(?:\.glb)?(?:-[\w-]+)?\.(?:glb|gz)(?:\?.*)?$/, failExport)
     await page.goto(url)
     await visible(page.getByRole('button', { name: 'Retry 3D' }))
-    await page.unroute('**/spring.glb', failExport)
+    await page.unroute(/\/spring(?:-phone)?(?:\.glb)?(?:-[\w-]+)?\.(?:glb|gz)(?:\?.*)?$/, failExport)
     await page.getByRole('button', { name: 'Retry 3D' }).click()
     await sceneReady(page)
     assert.equal(await page.locator('.scene-host canvas').count(), 1)
@@ -320,6 +320,7 @@ async function run() {
     }
     browser = await chromium.launch(process.env.CAVERN_BROWSER_CHANNEL
       ? { channel: process.env.CAVERN_BROWSER_CHANNEL, args: ['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist'] } : {})
+    url = require('./cavern-test-helpers.cjs').cavernUrl(url)
     await directJourney(browser, url)
     await mainJourneys(browser, url, false)
     await mainJourneys(browser, url, true)

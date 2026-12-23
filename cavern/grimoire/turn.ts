@@ -114,6 +114,19 @@ export function createTurn() {
     materials.forEach((m) => (m.map = null))
   }
   return {
+    async compile(renderer: T.WebGLRenderer) {
+      // Warm the mapped variants, including the mirrored back of the sheet.
+      const placeholder = new T.Texture()
+      placeholder.colorSpace = T.SRGBColorSpace
+      materials.forEach(m => { m.map = placeholder })
+      try {
+        await renderer.compileAsync(scene, camera)
+      } finally {
+        materials.forEach(m => { m.map = null })
+        placeholder.dispose()
+      }
+    },
+    turning: () => !!active,
     progress: () => active?.p ?? 0,
     set(state?: Turn) {
       if (!state) {

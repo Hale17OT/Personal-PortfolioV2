@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { startLoad, type CavernLoad } from './model'
 import { HERO } from '../src/data/content'
 import { asset, destinationIds, destinationNames, hstack, ingredients, projects, relicNames, studies, views } from './content'
 import { brewRoute, relicRoute, type Route, useJourney } from './journey'
@@ -13,6 +14,7 @@ import './portfolio.css'
 import './controls.css'
 import { lightweight, modeHref, paused, reduced, switchMode, systemReduced } from './mode'
 
+const props = defineProps<{ initialLoad: CavernLoad }>()
 const { route, bookPage, hstackScroll, selection, sceneIntent, overlay, navigate, dismiss } = useJourney()
 const project = computed(() => selection.value < 0 ? undefined : projects[selection.value])
 const dossierLink = computed(() => hstackScroll.value ? hstack.href : studies[selection.value]?.href)
@@ -23,13 +25,15 @@ const inspecting = computed(() => sceneIntent.value === 'relic' || hstackScroll.
 const filmProject = computed(() => viewing.value ? project.value : undefined)
 const prepared = computed(() => viewing.value && selection.value >= 0)
 const boring=computed(()=>modeHref('boring',route.value==='explore'?'':route.value))
+let leavingForBoring = false
 function changeMode(e:MouseEvent){
   if(e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.button)return
   e.preventDefault()
+  leavingForBoring = true
   void switchMode('boring',e.currentTarget as HTMLElement)
 }
 const turned=ref(false), travelled=ref(false)
-const homes=[1,4,4,2,2,1,3,1,1]
+const homes=[1,0,4,2,2,1,3,1,1]
 let restoring=false
 function focusObject(id:string,place:number){
   if(restoring || !ready.value || !document.activeElement?.matches(':focus-visible'))return
@@ -59,6 +63,16 @@ const bookReady=ref(false)
 const stop = ref(bookPage.value ? 5 : viewing.value ? views.indexOf('Workshop') : 0)
 const sceneState = ref<'loading'|'failed'|'ready'>('loading')
 const ready = computed(() => sceneState.value==='ready')
+const hasFox = ref(false)
+const foxActive = ref(false)
+const foxStatus = ref('')
+const foxVisitKey = 'ink-cavern:fox-visit'
+function wakeFox() {
+  if (ready.value && canTravel.value && !settings.value && !foxActive.value)
+    runtime?.wakeFox()
+  // Keys clear the label because they usually open something. The fox stays in view.
+  if (document.activeElement?.matches('#fox:focus-visible')) runtime?.highlight('fox')
+}
 const quiet = ref(true)
 const soundFailed = ref(false)
 const sceneHost = ref<HTMLElement>()
@@ -494,12 +508,12 @@ function retryScene() {
   else void loadScene()
 }
 
-async function loadScene() {
+async function loadScene(load = startLoad()) {
   const host = sceneHost.value
-  if (!host) return
+  if (!host) return load.controller.abort()
   const current = ++generation
   loadAbort?.abort()
-  const controller = new AbortController()
+  const { controller } = load
   loadAbort = controller
   function expireLoad() {
     if (current !== generation) return
@@ -508,11 +522,14 @@ async function loadScene() {
     sceneState.value = 'failed'
   }
   let timeout = window.setTimeout(expireLoad, 15000)
+  controller.signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
   runtime?.dispose()
   runtime = undefined
+  hasFox.value = foxActive.value = false
+  foxStatus.value = ''
   sceneState.value = 'loading'
   try {
-    const { createCavernScene } = await import('./scene')
+    const { createCavernScene } = await load.scene
     if (current !== generation) return
     sceneModuleReady = true
     // Expire stalled connections, allowing slow transfers to finish.
@@ -521,9 +538,11 @@ async function loadScene() {
       window.clearTimeout(timeout)
       timeout = window.setTimeout(expireLoad, 90000)
     }
+    load.transfer.noteProgress = noteProgress
     noteProgress()
-    const result = await createCavernScene(host, asset('spring.glb'), target => {
+    const result = await createCavernScene(host, load, target => {
       if (!canTravel.value) return
+      if (target === 'fox') return wakeFox()
       const next = typeof target === 'object' ? ('ingredient' in target ? brewRoute(destinationIds[target.ingredient]) : relicRoute(destinationIds[target.relic]))
         : target === 'armillary' ? relicRoute(hstack.id)
         : target === 'cauldron' && roaming.value && viewing.value ? route.value : target
@@ -531,29 +550,70 @@ async function loadScene() {
       else open(next,typeof target==='string'?target:'relic' in target?'entry-'+target.relic:'flask-'+target.ingredient)
     }, () => {
       if (current !== generation) return
+      controller.abort()
       sceneState.value = 'failed'
       runtime?.dispose()
       runtime = undefined
-    }, controller.signal, noteProgress, cue => sound?.cue(cue), settled => {bookReady.value=settled})
+    }, noteProgress, () => profileOnly.value && !roaming.value, cue => sound?.cue(cue),
+    settled => {bookReady.value=settled}, visit => {
+      if (current !== generation) return
+      foxActive.value = !!visit
+      foxStatus.value = visit ? (visit.short ? 'The fox is awake' : 'The fox is taking a walk') : ''
+    })
     if (current !== generation || sceneState.value !== 'loading') {
       result.dispose()
       return
     }
 
     runtime = result
+    hasFox.value = result.hasFox
+    try {
+      const saved = sessionStorage.getItem(foxVisitKey)
+      if (saved) {
+        sessionStorage.removeItem(foxVisitKey)
+        const visit = JSON.parse(saved)
+        // With motion off, a saved walk ends asleep instead of resuming.
+        if (visit.short || !paused.value) result.restoreFox(visit)
+      }
+    } catch {
+      // Storage is optional. The room remains usable when it is disabled.
+    }
     runtime.face(bearing.value,pitch.value)
     sceneState.value = 'ready'
     await nextTick()
     applyScene()
     if (player.value && player.value.readyState>=2) runtime?.setFilm(player.value)
   } catch (error) {
-    if(import.meta.env.DEV)console.warn(error)
+    controller.abort()
+    if(import.meta.env.DEV && current === generation)console.warn(error)
     if (current === generation) sceneState.value = 'failed'
   } finally {
     window.clearTimeout(timeout)
   }
 }
 
+
+// A mode switch navigates the document. Vue need not unmount on pagehide,
+// and Back can restore the same document from the browser cache.
+function suspendLoad() {
+  if (leavingForBoring) {
+    const visit = runtime?.foxVisit()
+    if (visit) {
+      try { sessionStorage.setItem(foxVisitKey, JSON.stringify(visit)) }
+      catch { /* Back can still resume a cached document. */ }
+    }
+  }
+  if (sceneState.value !== 'loading') return
+  generation++
+  loadAbort?.abort()
+}
+function resumeLoad(event: PageTransitionEvent) {
+  if (event.persisted && leavingForBoring) {
+    leavingForBoring = false
+    try { sessionStorage.removeItem(foxVisitKey) } catch { /* Storage is optional. */ }
+  }
+  if (event.persisted && sceneState.value === 'loading' && loadAbort?.signal.aborted) void loadScene()
+}
 
 function visibility() {
   syncSound()
@@ -576,9 +636,13 @@ onMounted(() => {
     beginWriting()
     startFilm()
   }
-  void loadScene()
+  window.addEventListener('pagehide', suspendLoad)
+  window.addEventListener('pageshow', resumeLoad)
+  void loadScene(props.initialLoad)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', suspendLoad)
+  window.removeEventListener('pageshow', resumeLoad)
   skip()
   resetVideo()
   visibilityObserver?.disconnect()
@@ -661,13 +725,21 @@ onBeforeUnmount(() => {
         <p :class="{learnt:turned && travelled}">Drag to turn · Scroll or swipe to travel</p>
       </section>
       <div class="objects">
-        <button v-for="(id,i) in destinationIds" :key="id" :id="i?'entry-'+i:'house'" :data-object="i?'relic'+i:'house'"
-          @focus="focusObject(i?'relic'+i:'house',homes[i])" @blur="runtime?.highlight()"
-          @click="open(relicRoute(id),i?'entry-'+i:'house')">{{relicNames[i]}} · {{destinationNames[i]}}</button>
+        <template v-for="(id,i) in destinationIds" :key="id">
+          <button :id="i?'entry-'+i:'house'" :data-object="i?'relic'+i:'house'"
+            @focus="focusObject(i?'relic'+i:'house',homes[i])" @blur="runtime?.highlight()"
+            @click="open(relicRoute(id),i?'entry-'+i:'house')">{{relicNames[i]}} · {{destinationNames[i]}}</button>
+          <!-- The fox sleeps beside the purse. Both are reached from the first view. -->
+          <button v-if="i===1 && ready && hasFox" id="fox" data-object="fox" :aria-disabled="foxActive || undefined"
+            @focus="focusObject('fox',0)" @blur="runtime?.highlight()" @click="wakeFox">Wake the fox</button>
+        </template>
         <button id="armillary" data-object="armillary" @focus="focusObject('armillary',1)" @blur="runtime?.highlight()"
           @click="open(relicRoute(hstack.id),'armillary')">{{hstack.object}} · {{hstack.name}}</button>
         <button id="cauldron" data-object="cauldron" @focus="focusObject('cauldron',4)" @blur="runtime?.highlight()" @click="open('cauldron','cauldron')">Cauldron · Projects</button>
         <button id="grimoire" data-object="grimoire" @focus="focusObject('grimoire',5)" @blur="runtime?.highlight()" @click="open('grimoire','grimoire')">Grimoire · Contents</button>
+        <span v-if="ready && hasFox" class="brew-status" role="status">
+          {{ foxStatus }}
+        </span>
         <button v-for="(item,i) in ingredients" :key="item.name" :id="'flask-'+i" :data-object="'ingredient'+i" @focus="focusObject('ingredient'+i,4)"
           @blur="runtime?.highlight()" @click="open(brewRoute(destinationIds[i]),'flask-'+i)">{{item.name}} · {{destinationNames[i]}}</button>
       </div>
@@ -679,7 +751,7 @@ onBeforeUnmount(() => {
     :class="{book:!!bookPage,roaming, idle, pouring, brewing:viewing, stacked:inspecting, profile:profileOnly, offline:!ready}"
     :aria-label="bookPage ? 'Grimoire' : roaming ? views[stop] : idle || pouring ? title : undefined" :aria-labelledby="bookPage || roaming || idle || pouring ? undefined : 'scroll-title'" @cancel.prevent="cancelDialog" @click.self="backdrop" @keydown.tab="trap">
     <Grimoire v-if="bookPage" :page="bookPage" :settled="bookReady" :paused="paused" :failed="sceneState==='failed'"
-      @navigate="navigate" @curl="state=>runtime?.turn(state)" @cue="sound?.cue('page')" @close="dismiss"><a :href="boring" @click="changeMode">Boring mode</a></Grimoire>
+      @navigate="navigate" @drag-page="active=>runtime?.dragPage(active)" @curl="state=>runtime?.turn(state)" @cue="sound?.cue('page')" @close="dismiss"><a :href="boring" @click="changeMode">Boring mode</a></Grimoire>
     <div v-if="roaming" class="roam-tools">
       <button ref="resume" @click="returnToScroll">{{ viewing ? 'Return to cauldron' : 'Return to scroll' }}</button>
       <a :href="boring" @click="changeMode">Boring mode</a>

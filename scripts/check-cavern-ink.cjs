@@ -9,7 +9,7 @@ async function run(){
     for(const [width,height] of [[1440,900],[390,844],[320,568]]){
       const page=await browser.newPage({viewport:{width,height},hasTouch:width<500})
       const shot=async name=>{if(dir) await page.screenshot({path:dir+'/'+width+'-'+name+'.jpg',quality:92})}
-      await page.goto(process.env.CAVERN_TEST_URL||'http://127.0.0.1:5197/')
+      await page.goto(require('./cavern-test-helpers.cjs').cavernUrl(process.env.CAVERN_TEST_URL||'http://127.0.0.1:5197/'))
       await page.locator('canvas[data-camera=room]').waitFor()
       await page.evaluate(()=>document.fonts.ready)
       await shot('front')

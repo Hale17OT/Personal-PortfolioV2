@@ -32,7 +32,7 @@ node scripts/capture-stations.cjs
 
 The cycle test captures 13 samples plus the house lift and station reactions. It measures output at the Web Audio master, tests suspension, checks that the clock stops offscreen and compares reduced-motion images byte for byte. Its audio check confirms signal, not subjective mix quality. Local evidence is excluded from version control. Desktop Chrome uses an RTX 5060 Ti and phone sizes use emulation. The full 41.3 MB scene still loads in lightweight mode.
 
-Sol Medium authored the library rigs. Astra High sculpted the fox. The supervising agent implemented the newt, moths, clock integration, sound and verification harness and adjusted staging after inspecting the browser renders.
+Sol Medium authored the library rigs. Astra High sculpted the original fox, since replaced by the walking one described in `docs/CAVERN_PERFORMANCE.md` section D. The supervising agent implemented the newt, moths, clock integration, sound and verification harness and adjusted staging after inspecting the browser renders.
 
 ## Measured results
 

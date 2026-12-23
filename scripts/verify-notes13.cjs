@@ -17,7 +17,7 @@ const ids = [
   'contact',
 ]
 const stops = ['grotto', 'desk', 'arch', 'spring', 'workshop', 'grimoire']
-const homes = [1, 4, 4, 2, 2, 1, 3, 1, 1]
+const homes = [1, 0, 4, 2, 2, 1, 3, 1, 1]
 const sizes = [
   [1440, 900],
   [1024, 768],
@@ -249,7 +249,7 @@ async function cavern(browser, url, mobile) {
       await p.waitForTimeout(450)
       await shot(stops[i])
       if (i === 1) {
-        // Cover an entire 12 s flight at the brush's tightest approach.
+        // Cover a full broom pass while the brush is seated beside the moving quill.
         const start = (await metrics(p)).ambientTime
         for (let step = 1; step <= 4; step++) {
           await p.waitForFunction(
@@ -361,10 +361,12 @@ async function layouts(browser, url) {
 }
 async function inventory(browser, url) {
   const p = await browser.newPage({ reducedMotion: 'reduce' })
-  const files = []
-  p.on('request', (r) => files.push(r.url()))
+  const { observeInventory, verifyInventoryIsolation } = require('./cavern-test-helpers.cjs')
+  await observeInventory(p)
   try {
-    await p.goto(url + '?mode=boring#ninth')
+    const boring = new URL(url)
+    boring.searchParams.set('mode', 'boring')
+    await p.goto(boring.href + '#ninth')
     await p.locator('#ninth details[open]').waitFor()
     for (const [width, height] of sizes) {
       await p.setViewportSize({ width, height })
@@ -406,10 +408,7 @@ async function inventory(browser, url) {
     await p.emulateMedia({ media: 'print' })
     assert.equal(await p.locator('.mouth:visible').count(), 0)
     await p.emulateMedia({ media: 'screen' })
-    assert.deepEqual(
-      files.filter((f) => /spring\.glb|\/scene[-.]|three[./_-]/i.test(f)),
-      [],
-    )
+    await verifyInventoryIsolation(p)
     await p.setViewportSize({ width: 1440, height: 900 })
     await p.goto(url + '#ninth')
     await p.locator('dialog .parchment-tools a').first().click()
@@ -420,7 +419,7 @@ async function inventory(browser, url) {
     await p.locator('dialog .parchment-tools a').first().click()
     await p.waitForURL(/mode=boring#ninth/)
     await p.locator('.mouth').click()
-    await p.waitForURL((href) => !href.searchParams.has('mode') && href.hash === '#ninth')
+    await p.waitForURL((href) => href.searchParams.get('mode') === 'cavern' && href.hash === '#ninth')
     await p.locator('dialog[open]').waitFor()
     assert.equal(await p.locator('body>canvas').count(), 0)
   } finally {
@@ -430,6 +429,14 @@ async function inventory(browser, url) {
 // Observe the real meshes in the production render, including intermediate frames.
 function inspectScene() {
   window.__THREE_DEVTOOLS__ = new EventTarget()
+  window.brushState = () => {
+    const companions = roomProbe.scene.getObjectByName('Desk brush companions')
+    return {
+      position: brush.position.toArray(), rotation: brush.quaternion.toArray(),
+      scale: brush.scale.x, visible: brush.visible,
+      companions: companions.children.map(part => part.matrixWorld.toArray()),
+    }
+  }
   window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail: renderer }) => {
     if (!renderer.isWebGLRenderer) return
     const render = renderer.render
@@ -438,7 +445,7 @@ function inspectScene() {
         window.roomProbe = {scene, camera}
         window.bird ??= scene.getObjectByName('Relic 2')
         window.brush ??= scene.getObjectByName('Relic 5')
-        if (window.scales) window.scales.push(brush.visible ? brush.scale.x : 0)
+        if (window.brushFrames) window.brushFrames.push(brushState())
       }
       if (camera.isOrthographicCamera && scene.children.length === 4) window.turnScene = scene
       return render.apply(this, arguments)
@@ -535,6 +542,17 @@ function wingFaces() {
   })
   return { checked, reversed }
 }
+function sameNumbers(a,b) {
+  return a.length===b.length && a.every((value,i)=>Math.abs(value-b[i])<1e-7)
+}
+function sameCompanions(a,b) {
+  return a.length===b.length && a.every((matrix,i)=>sameNumbers(matrix,b[i]))
+}
+function sameBrush(a,b) {
+  return a && a.visible===b.visible && Math.abs(a.scale-b.scale)<1e-7 &&
+    sameNumbers(a.position,b.position) && sameNumbers(a.rotation,b.rotation) &&
+    sameCompanions(a.companions,b.companions)
+}
 async function reviewChecks(browser, url, mobile) {
   const name = mobile ? 'mobile' : 'desktop'
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
@@ -569,16 +587,42 @@ async function reviewChecks(browser, url, mobile) {
     await p.keyboard.press('Escape')
     await room(p, 0)
     if (!mobile) await pourCaptions(p)
+    const atRest = await p.evaluate(()=>brushState())
+    assert.equal(atRest.scale,.6)
+    assert.equal(atRest.companions.length,2)
+    assert(atRest.visible)
+    assert.equal(await p.evaluate(()=>roomProbe.scene.getObjectByName('Wet stroke')),undefined)
+    await p.evaluate(()=>window.brushFrames=[])
+    for (const stop of [1,2,3,4,5,0]) await visit(p,stop)
+    await p.waitForTimeout(500)
+    const steady = await p.evaluate(()=>window.brushFrames)
+    const changedPose = steady.find(frame=>!sameBrush(frame,atRest))
+    assert(steady.length>6 && !changedPose,
+      'Brush pose changed across room stops or ambient frames. ' +
+      JSON.stringify({samples:steady.length,expected:atRest,actual:changedPose}))
     for (const i of [2, 1, 7, 0, 3, 4, 5, 6, 8]) {
       await visit(p, homes[i])
-      await p.evaluate(() => window.scales = [])
+      await p.evaluate(() => window.brushFrames = [])
       await tap(...await point(p, key(i)))
       await held()
       const hash = i ? '#relic/' + ids[i] : '#house'
-      const scales = await p.evaluate(() => window.scales)
-      const scale = scales.at(-1)
-      check(i === 5 ? scale > 0 : scale === 0 && scales.some(x => x > 0 && x < 1),
-        '1 brush scale behind ' + ids[i] + ' = ' + scale)
+      const frames = await p.evaluate(() => window.brushFrames)
+      const settled = frames.at(-1)
+      check(i === 5 ? settled.visible && settled.scale > 1.6 :
+        frames.every(frame=>sameBrush(frame,atRest)),
+        '1 brush hold during ' + ids[i] + ' at scale ' + settled.scale)
+      check(frames.every(frame=>sameCompanions(frame.companions,atRest.companions)),
+        '1 desk companions moved during ' + ids[i])
+      if (i === 5) {
+        const firstRise = frames.filter(frame=>frame.position[1] < atRest.position[1]+.09)
+        check(firstRise.length>0 && firstRise.every(frame=>Math.abs(frame.position[0]-atRest.position[0])<.005 &&
+          Math.abs(frame.position[2]-atRest.position[2])<.005 && Math.abs(frame.scale-atRest.scale)<.005),
+          '1 brush grew or moved sideways inside the pot')
+        check(await p.evaluate(()=>{
+          const upright = brush.position.clone().set(0,-1,0).transformDirection(brush.matrixWorld)
+          return upright.y>.85
+        }), '1 brush bristles below handle in close-up')
+      }
       if (i === 2) {
         const faces = await p.evaluate(wingFaces)
         console.log(name, 'left wing', faces)
@@ -603,16 +647,17 @@ async function reviewChecks(browser, url, mobile) {
       if (i === 2) {
         await p.getByRole('button', {name:'Look around'}).click()
         await room(p, homes[i])
-        check(await p.evaluate(() => brush.visible && brush.scale.x === 1), '1 brush missing while roaming')
+        assert(sameBrush(await p.evaluate(()=>brushState()),atRest),'Brush moved while roaming')
         await p.getByRole('button', {name:'Return to scroll'}).click()
         await held()
-        check(await p.evaluate(() => !brush.visible), '1 brush behind bird after roaming')
+        assert(sameBrush(await p.evaluate(()=>brushState()),atRest),'Brush moved when returning to the bird')
       }
-      await p.evaluate(() => window.scales = [])
+      await p.evaluate(() => window.brushFrames = [])
       await p.keyboard.press('Escape')
       await room(p, homes[i])
-      const back = await p.evaluate(() => window.scales)
-      check(back.at(-1) === 1 && (i === 5 || back.some(x => x > 0 && x < 1)), '1 brush return ' + ids[i])
+      const back = await p.evaluate(() => window.brushFrames)
+      check(sameBrush(back.at(-1),atRest) &&
+        (i !== 5 || back.some(frame=>frame.scale>.6 && frame.scale<1.6)), '1 brush return ' + ids[i])
     }
     await p.goto(url)
     await room(p, 0)
@@ -621,7 +666,7 @@ async function reviewChecks(browser, url, mobile) {
     await p.locator('.boring').click()
     await p.waitForURL(/mode=boring/)
     await p.locator('.mouth').click()
-    await p.waitForURL(u => !u.search)
+    await p.waitForURL(u => u.searchParams.get('mode') === 'cavern')
     await room(p, 0)
     const classes = await p.locator('.tools').getAttribute('class')
     check(classes.includes('still') && classes.includes('dim'), '4 mode round trip resulted in ' + classes)
@@ -643,6 +688,7 @@ async function reviewChecks(browser, url, mobile) {
 async function focusChecks(browser, url) {
   const p = await browser.newPage({reducedMotion:'reduce',deviceScaleFactor:2,hasTouch:true})
   try {
+    await p.addInitScript(inspectScene)
     await p.goto(url)
     await room(p, 0)
     await p.keyboard.press('Tab')
@@ -650,6 +696,11 @@ async function focusChecks(browser, url) {
       await p.setViewportSize({width,height})
       await p.locator('#entry-' + (i - 1)).focus()
       await p.keyboard.press('Tab')
+      if (i === 2) {
+        // The fox beside the purse comes before the next relic.
+        await focused(p, 'fox')
+        await p.keyboard.press('Tab')
+      }
       await focused(p, 'entry-' + i)
       await room(p, homes[i])
       await tag(p)
@@ -669,8 +720,24 @@ async function focusChecks(browser, url) {
     await tag(p)
     const tagBox = await p.locator('.relic-tag').boundingBox()
     assert.match(await p.locator('.relic-tag').textContent(), /Linked rune tiles/)
-    // The calibrated Writing desk stroke and shaft run from x878 to x1012, y252 to y470.
-    assert(tagBox.x + tagBox.width < 878 || tagBox.x > 1012 || tagBox.y + tagBox.height < 252 || tagBox.y > 470,
+    const [left,top,right,bottom] = await p.evaluate(()=>{
+      const {camera} = roomProbe, vertex = brush.position.clone()
+      const bounds = [Infinity,Infinity,-Infinity,-Infinity]
+      brush.traverseVisible(part=>{
+        if (!part.isMesh || !part.material.colorWrite) return
+        const positions=part.geometry.attributes.position
+        for(let i=0;i<positions.count;i++) {
+          vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld).project(camera)
+          const x=(1+vertex.x)*innerWidth/2, y=(1-vertex.y)*innerHeight/2
+          bounds[0]=Math.min(bounds[0],x)
+          bounds[1]=Math.min(bounds[1],y)
+          bounds[2]=Math.max(bounds[2],x)
+          bounds[3]=Math.max(bounds[3],y)
+        }
+      })
+      return bounds
+    })
+    assert(tagBox.x + tagBox.width < left || tagBox.x > right || tagBox.y + tagBox.height < top || tagBox.y > bottom,
       'Tiles tag covers the brush at Writing desk')
     await p.screenshot({scale:'css',path:path.join(out, 'desktop-tiles-tag.png')})
   } finally { await p.close() }
@@ -928,7 +995,7 @@ async function regressions(browser, url, mobile) {
 }
 async function main() {
   await fs.mkdir(out, { recursive: true })
-  const url = process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/'
+  const url = require('./cavern-test-helpers.cjs').cavernUrl(process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/')
   const browser = await chromium.launch({
     channel: process.env.CAVERN_BROWSER_CHANNEL || 'chrome',
     args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'],

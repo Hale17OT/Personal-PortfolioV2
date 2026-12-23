@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { asset, bookEntries, destinationIds, hstack, profile, relicNames, studies } from '../content'
 import { relicRoute, brewRoute, type Destination, type Route } from '../journey'
+import { yieldTask } from '../yieldTask'
 import { fit, imprint, paper } from './paper'
 import { relicSvg } from '../relicDrawings'
 import LetteredTitle from '../LetteredTitle.vue'
@@ -11,7 +12,7 @@ const drawings = new Map([...destinationIds, hstack.id].map(id => [id, relicSvg(
 const relicById = new Map(destinationIds.map((id, index) => [id, relicNames[index]]))
 const studyById = new Map(studies.map(study => [study.id, study]))
 const props = defineProps<{ page: string; paused: boolean; failed: boolean; settled: boolean }>()
-const emit = defineEmits<{ navigate: [route: Route]; curl: [state?: Turn]; cue: []; close: [] }>()
+const emit = defineEmits<{ navigate: [route: Route]; curl: [state?: Turn]; dragPage: [active: boolean]; cue: []; close: [] }>()
 const entries = [{ id: 'contents', name: 'Contents' } as const, ...bookEntries].map(entry => {
   const relic = entry.id as Destination
   const study = studyById.get(relic as (typeof studies)[number]['id'])
@@ -32,22 +33,36 @@ const visible = (i: number) => props.failed || (i >= start.value && i < start.va
 const root = ref<HTMLElement>()
 const turning = ref(false)
 const cached = ref(false)
-const surfaces = new Map<number, HTMLCanvasElement>()
+const surfaces = new Map<number, { canvas: HTMLCanvasElement; scrollTop: number }>()
 let blankBack: HTMLCanvasElement | undefined
 const pool: HTMLCanvasElement[] = []
-function releaseFaces() {
-  pool.push(...surfaces.values())
-  surfaces.clear()
+function releaseFace(index: number) {
+  const surface = surfaces.get(index)
+  if (!surface) return
+  pool.push(surface.canvas)
+  surfaces.delete(index)
 }
 let revision = 0,
   frame = 0,
   scrollDelay = 0
+let caching = false
+let pending = 0
+let turnDelay = 0
+// Give a healthy cache time to paint several faces on a slower device.
+const faceWait = 1200
 let drag:
   | { id: number; x: number; y: number; last: number; time: number; speed: number; dir: number; p: number }
   | undefined
 let leaf: Turn | undefined
 let wheelTime = -Infinity
+function clearPending() {
+  clearTimeout(turnDelay)
+  turnDelay = 0
+  pending = 0
+}
 function cancel() {
+  clearPending()
+  if (drag?.dir) emit('dragPage', false)
   drag = undefined
   cancelAnimationFrame(frame)
   if (leaf) emit('curl')
@@ -56,42 +71,72 @@ function cancel() {
   turning.value = false
 }
 async function cache() {
+  clearTimeout(scrollDelay)
+  scrollDelay = 0
   cached.value = false
   const version = ++revision
-  releaseFaces()
-  if (props.paused || props.failed || !props.settled) return
-  await nextTick()
-  const pages = root.value?.querySelectorAll<HTMLElement>('.book-page')
-  if (!pages) return
-  const width = layout.value.single ? 384 : 768
-  for (
-    let i = Math.max(0, start.value - count.value);
-    i < Math.min(ids.length, start.value + count.value * 2);
-    i++
-  ) {
+  caching = false
+  try {
+    if (props.paused || props.failed || !props.settled) return
+    caching = true
+    await nextTick()
     if (version !== revision) return
-    const canvas = pool.pop() ?? document.createElement('canvas')
-    canvas.width = width
-    canvas.height = (width * 17) / 12
-    try {
-      await imprint(canvas, pages[i], count.value === 2 && i % 2 === 0)
-    } catch {
-      return
+    const pages = root.value?.querySelectorAll<HTMLElement>('.book-page')
+    if (!pages) return
+    const width = layout.value.single ? 384 : 768
+    const first = Math.max(0, start.value - count.value)
+    const end = Math.min(ids.length, start.value + count.value * 2)
+    for (const i of surfaces.keys()) {
+      if (i < first || i >= end || surfaces.get(i)?.scrollTop !== pages[i].scrollTop) releaseFace(i)
     }
-    if (version === revision) surfaces.set(i, canvas)
+    for (let i = first; i < end; i++) {
+      if (surfaces.has(i)) continue
+      await yieldTask()
+      if (version !== revision) return
+      const canvas = pool.pop() ?? document.createElement('canvas')
+      canvas.width = width
+      canvas.height = (width * 17) / 12
+      try {
+        const painted = await imprint(canvas, pages[i], count.value === 2 && i % 2 === 0)
+        if (version !== revision || !painted) return
+        surfaces.set(i, { canvas, scrollTop: pages[i].scrollTop })
+      } finally {
+        if (surfaces.get(i)?.canvas !== canvas) pool.push(canvas)
+      }
+      if (pending && prepare(pending)) finish(pending, true)
+    }
+    if (pending && prepare(pending)) finish(pending, true)
+    cached.value = true
+  } catch {
+    // The DOM pages are still readable if their canvas faces cannot be painted.
+  } finally {
+    if (version === revision) {
+      caching = false
+      // A scheduled repaint after scrolling will finish the turn with its curl.
+      if (pending && !scrollDelay) finish(pending, true)
+    }
   }
-  if (version === revision) cached.value = true
 }
-function scrolled() {
-  if (turning.value) return
+function invalidateCache() {
   revision++
+  caching = false
   cached.value = false
-  releaseFaces()
+  for (const i of surfaces.keys()) releaseFace(i)
+}
+// A gliding page repaints its face, but must not drop a turn already asked for.
+function scrolled(event: Event) {
+  if (turning.value) return
+  const page = event.currentTarget as HTMLElement
+  const index = ids.indexOf(page.dataset.id!)
+  if (surfaces.get(index)?.scrollTop === page.scrollTop) return
+  releaseFace(index)
+  cached.value = false
   clearTimeout(scrollDelay)
   scrollDelay = window.setTimeout(cache, 110)
 }
 function resize() {
   cancel()
+  invalidateCache()
   layout.value = fit(document.documentElement.clientWidth, document.documentElement.clientHeight)
   void cache()
 }
@@ -104,12 +149,18 @@ function focusPage(action = false) {
   if (props.failed) focus?.scrollIntoView({ block: 'center' })
 }
 watch(
-  () => [props.page, props.failed, props.settled, props.paused],
-  async () => {
+  () => [props.page, props.failed, props.settled, props.paused] as const,
+  ([, failed, settled, paused], [, wasFailed]) => {
     cancel()
-    await nextTick()
-    focusPage(true)
-    void cache()
+    clearTimeout(scrollDelay)
+    scrollDelay = 0
+    if (failed !== wasFailed || failed || paused || !settled) invalidateCache()
+    const version = ++revision
+    void nextTick(() => {
+      if (version !== revision) return
+      focusPage(true)
+      void cache()
+    })
   },
 )
 function allowed(dir: number) {
@@ -117,7 +168,7 @@ function allowed(dir: number) {
   return !props.failed && props.settled && next >= 0 && next < ids.length
 }
 function prepare(dir: number, grab = 1, grabY = 0) {
-  if (props.paused || !allowed(dir)) return
+  if (props.paused || !allowed(dir)) return false
   const i = start.value
   const slots =
     count.value === 1
@@ -125,18 +176,28 @@ function prepare(dir: number, grab = 1, grabY = 0) {
       : dir > 0
         ? [i, i + 3, i + 1, i + 2]
         : [i - 2, i + 1, i, i - 1]
-  const current = surfaces.get(i)
-  if (!current || !slots.every(n => n >= ids.length || surfaces.has(n))) return
+  const pages = root.value?.querySelectorAll<HTMLElement>('.book-page')
+  const faces = slots.map(n => {
+    const surface = surfaces.get(n)
+    return surface && surface.scrollTop === pages?.[n]?.scrollTop ? surface.canvas : undefined
+  })
+  if (!faces.every((face, j) => face || slots[j] >= ids.length)) return false
+  const current = count.value === 1 ? faces[2]! : faces[dir > 0 ? 0 : 2]!
   if (!blankBack || blankBack.width !== current.width) {
-    blankBack = document.createElement('canvas')
-    blankBack.width = current.width
-    blankBack.height = current.height
-    paper(blankBack, count.value === 1)
+    const back = document.createElement('canvas')
+    back.width = current.width
+    back.height = current.height
+    try {
+      paper(back, count.value === 1)
+    } catch {
+      return false
+    }
+    blankBack = back
   }
-  const faces = slots.map(n => surfaces.get(n) ?? blankBack!)
   if (count.value === 1) faces[3] = blankBack
-  leaf = { faces, p: 0, direction: dir, tilt: 0, grab, grabY, retract: 0 }
+  leaf = { faces: faces.map(face => face ?? blankBack!), p: 0, direction: dir, tilt: 0, grab, grabY, retract: 0 }
   turning.value = true
+  return true
 }
 function finish(dir: number, commit: boolean) {
   const next = start.value + dir * count.value
@@ -147,6 +208,7 @@ function finish(dir: number, commit: boolean) {
       if (!props.paused) emit('cue')
     }
   }
+  clearPending()
   if (!leaf) return end()
   const from = leaf.p,
     to = Number(commit),
@@ -164,9 +226,15 @@ function finish(dir: number, commit: boolean) {
   frame = requestAnimationFrame(tick)
 }
 function step(dir: number) {
-  if (frame || drag || !allowed(dir)) return
-  prepare(dir)
-  finish(dir, true)
+  if (frame || drag || pending || !allowed(dir)) return
+  if (props.paused || prepare(dir)) finish(dir, true)
+  else {
+    pending = dir
+    turnDelay = window.setTimeout(() => {
+      if (pending) finish(pending, true)
+    }, faceWait)
+    if (!caching && !scrollDelay) void cache()
+  }
 }
 let swiped = false
 function guardClick(e: MouseEvent) {
@@ -181,7 +249,7 @@ function touchMove(e: TouchEvent) {
 function down(e: PointerEvent) {
   if (e.isPrimary) swiped = false
   if (
-    frame ||
+    frame || pending ||
     !props.settled ||
     props.failed ||
     !e.isPrimary ||
@@ -212,9 +280,12 @@ function move(e: PointerEvent) {
     const dir = Math.sign(dx)
     if (!allowed(dir)) return cancel()
     drag.dir = dir
+    emit('dragPage', true)
     root.value?.setPointerCapture(e.pointerId)
-    const grip = single ? (dir > 0 ? drag.x - x : x + w - drag.x) : dir * (drag.x - x - w)
-    prepare(dir, Math.min(1, Math.max(0.06, grip / w)), (layout.value.y + h / 2 - drag.y) / w)
+  }
+  if (!leaf) {
+    const grip = single ? (drag.dir > 0 ? drag.x - x : x + w - drag.x) : drag.dir * (drag.x - x - w)
+    prepare(drag.dir, Math.min(1, Math.max(0.06, grip / w)), (layout.value.y + h / 2 - drag.y) / w)
   }
   const dt = e.timeStamp - drag.time
   if (dt > 0) drag.speed = ((drag.last - e.clientX) * drag.dir) / dt
@@ -231,11 +302,16 @@ function up(e: PointerEvent) {
   if (!drag || drag.id !== e.pointerId) return
   const { dir, p, time, speed } = drag
   drag = undefined
-  if (dir) finish(dir, p > 0.5 || (p > 0.025 && e.timeStamp - time < 105 && speed > 0.55))
+  if (dir) {
+    emit('dragPage', false)
+    const commit = p > 0.5 || (p > 0.025 && e.timeStamp - time < 105 && speed > 0.55)
+    if (leaf) finish(dir, commit)
+    else if (commit) step(dir)
+  }
 }
 function keys(e: KeyboardEvent) {
   if (e.metaKey || e.ctrlKey || e.altKey || props.failed) return
-  if (e.key === 'Escape' && (drag || leaf)) {
+  if (e.key === 'Escape' && (drag || leaf || pending)) {
     e.preventDefault()
     cancel()
   }
@@ -271,6 +347,7 @@ function follow(e: MouseEvent, to: Route) {
 onMounted(() => {
   window.addEventListener('resize', resize)
   window.addEventListener('keydown', keys)
+  window.addEventListener('pagehide', cancel)
   nextTick(() => focusPage(true))
   void cache()
 })
@@ -280,6 +357,7 @@ onBeforeUnmount(() => {
   cancel()
   window.removeEventListener('resize', resize)
   window.removeEventListener('keydown', keys)
+  window.removeEventListener('pagehide', cancel)
 })
 </script>
 

@@ -40,6 +40,11 @@ export function batchCasters(scene:THREE.Scene,roots:THREE.Object3D[]){
     proxy.visible=false
     proxy.raycast=()=>{}
     proxy.castShadow=true
+    // The renderer also queues visible proxies for its color pass. Only
+    // submit their triangles inside Three's shadow render callbacks.
+    proxy.geometry.setDrawRange(0,0)
+    proxy.onBeforeShadow=()=>proxy.geometry.setDrawRange(0,Infinity)
+    proxy.onAfterShadow=()=>proxy.geometry.setDrawRange(0,0)
     parent.add(proxy)
     proxies.push(proxy)
   }
@@ -147,6 +152,7 @@ export function finishCavern(scene: THREE.Scene, model: THREE.Object3D) {
   })
 
   return {
+    contactTexture: texture,
     frame(time: number, steady: boolean, lightweight: boolean, brewTint: number, brewColor: THREE.Color) {
       deskLight.intensity = steady ? 3.6 : 3.6 + .18*Math.sin(time*7.1) + .09*Math.sin(time*16.7)
       shelfLight.intensity = steady ? 2.9 : 2.9 + .14*Math.sin(time*6.8+2) + .08*Math.sin(time*13.2)

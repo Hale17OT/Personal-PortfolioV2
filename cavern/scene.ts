@@ -1,3 +1,9 @@
+import { prepareLighting } from './lighting'
+import { readModel, type CavernLoad } from './model'
+import { foxUrl, warmModel } from './modelTransfer'
+import { decodeModel } from './decodeModel'
+import { shadowUpdates } from './shadows'
+import { yieldTask } from './yieldTask'
 import { loadLettering } from './design/lettering'
 import { lectern, readerPose } from './grimoire/lectern'
 import { createTurn, type Turn } from './grimoire/turn'
@@ -7,7 +13,7 @@ import { createPour } from './pour'
 import { ingredients } from './content'
 import { createLibrary } from './library'
 import { createFireflies, createNewt } from './familiars'
-import { createFox } from './fox'
+import { createFox, type FoxVisit } from './fox'
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -22,8 +28,13 @@ import { affordance, key, type Target } from './affordance'
 type Pose = { position: THREE.Vector3; rotation: THREE.Quaternion; fov: number; shiftX: number; shiftY: number }
 type Press = { id: number; x: number; y: number; target?: Target; moved: boolean }
 export interface CavernScene {
+  hasFox: boolean
+  wakeFox(): void
+  foxVisit(): FoxVisit | undefined
+  restoreFox(visit: FoxVisit): void
   highlight(id?:string):void
   turn(state?:Turn):void
+  dragPage(active: boolean): void
   face(degrees: number, pitch?: number): void
   setView(intent: SceneIntent, reduced: boolean, lightweight: boolean, stop: number, selection: number, brewing: boolean, onImpact?: () => void): void
   pick(event: MouseEvent): void
@@ -40,16 +51,51 @@ const smooth = (value: number) => value * value * (3 - 2 * value)
 const progress = (time: number, duration: number) => THREE.MathUtils.clamp(time / duration, 0, 1)
 const tapSlop = 9
 
+// Keep the loader, parser caches and input buffers out of the frame closures.
+function parseModel(response: CavernLoad['response'], noteProgress: () => void, signal: AbortSignal) {
+  return readModel(response, noteProgress, signal, async (bytes) => {
+    const binary = await decodeModel(bytes)
+    signal.throwIfAborted()
+    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(binary, '')
+    return { model: scene, modelBytes: binary.byteLength }
+  })
+}
+
+async function parseFox(load: CavernLoad) {
+  const signal = load.foxAbort.signal
+  const parse = async (bytes: ArrayBuffer) => {
+    const binary = await decodeModel(bytes)
+    signal.throwIfAborted()
+    const { scene, animations } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(binary, '')
+    if (signal.aborted) {
+      disposeScene(scene)
+      signal.throwIfAborted()
+    }
+    return { scene, animations }
+  }
+  const reply = await load.fox
+  try {
+    return await readModel(Promise.resolve(reply), () => {}, signal, parse, false)
+  } catch (error) {
+    if (!reply.discard || signal.aborted) throw error
+    // A damaged warm-cache entry has been evicted. Try its network copy once.
+    const response = await fetch(foxUrl, { signal })
+    return readModel(Promise.resolve({ response }), () => {}, signal, parse, false)
+  }
+}
+
 export async function createCavernScene(
   host: HTMLElement,
-  url: string,
+  load: CavernLoad,
   select: (target: Target) => void,
   onLost: () => void,
-  signal: AbortSignal,
   noteProgress: () => void,
+  coveredByProfile: () => boolean,
   onCue: (cue: 'page' | 'nib' | 'bubble') => void,
   bookSettled: (settled:boolean)=>void,
+  foxActive: (visit?: FoxVisit) => void,
 ): Promise<CavernScene> {
+  const signal = load.controller.signal
   const started = performance.now()
   const renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: 'high-performance' })
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -64,32 +110,45 @@ export async function createCavernScene(
   scene.fog = new THREE.FogExp2(0x14222a, .043)
   canvas.addEventListener('webglcontextlost', contextLost)
 
-  let gltf: Awaited<ReturnType<GLTFLoader['parseAsync']>>
-  let modelBytes = 0
-  try {
-    const response = await fetch(url, { signal })
-    if (!response.ok) throw new Error(`Cavern export could not load (${response.status})`)
-    const stream = response.body?.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        noteProgress()
-        controller.enqueue(chunk)
-      },
-    }))
-    const binary = await (stream ? new Response(stream) : response).arrayBuffer()
-    modelBytes = binary.byteLength
-    gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(binary, new URL('.', new URL(url, location.href)).href)
-    scene.add(gltf.scene)
-    signal.throwIfAborted()
-  } catch (error) {
+  const cleanup: Array<() => void> = []
+  let disposed = false
+  function dispose() {
+    if (disposed) return
+    disposed = true
     canvas.removeEventListener('webglcontextlost', contextLost)
+    for (const release of cleanup.reverse()) release()
     disposeScene(scene)
     renderer.dispose()
     renderer.forceContextLoss()
+  }
+  async function breathe() {
+    await yieldTask()
+    signal.throwIfAborted()
+  }
+
+  let model: THREE.Group
+  signal.addEventListener('abort', dispose, { once: true })
+  try {
+    signal.throwIfAborted()
+    const parsed = await parseModel(load.response, noteProgress, signal)
+    model = parsed.model
+    // GLTFLoader cannot cancel an in-flight parse. Release a late result
+    // separately if the renderer and its scene were already torn down.
+    if (signal.aborted) {
+      disposeScene(model)
+      signal.throwIfAborted()
+    }
+    scene.add(model)
+    return await mount(parsed.modelBytes)
+  } catch (error) {
+    dispose()
     throw error
+  } finally {
+    signal.removeEventListener('abort', dispose)
   }
 
   function requireObject(name: string) {
-    const object = gltf.scene.getObjectByName(name)
+    const object = model.getObjectByName(name)
     if (!object) throw new Error(`Spring export is missing ${name}`)
     return object
   }
@@ -98,23 +157,23 @@ export async function createCavernScene(
     if (!(camera instanceof THREE.PerspectiveCamera)) throw new Error(`${name} must be a perspective camera`)
     return camera
   }
-  try {
-    return mount()
-  } catch (error) {
-    canvas.removeEventListener('webglcontextlost', contextLost)
-    disposeScene(scene)
-    renderer.dispose()
-    renderer.forceContextLoss()
-    throw error
-  }
-
   function contextLost(event: Event) {
     event.preventDefault()
     onLost()
   }
 
-  function mount(): CavernScene {
-    for(const child of gltf.scene.children){
+  async function mount(modelBytes: number): Promise<CavernScene> {
+    const foxAsset = parseFox(load).then(asset => {
+      if (disposed) disposeScene(asset.scene)
+      else {
+        // Keep ownership with the room while the rest of mounting can still fail.
+        scene.add(asset.scene)
+        asset.scene.visible = false
+        return asset
+      }
+    }, () => undefined)
+    await breathe()
+    for(const child of model.children){
       if(child.name==='Sap' || child.name==='Foliage'){
         child.visible=false
         child.traverse(o=>{o.raycast=()=>{}})
@@ -133,6 +192,7 @@ export async function createCavernScene(
     const index = requireCamera('Index')
     const tray = createTray(scene, requireObject('Distiller_workbench'))
     const pour = createPour(scene, tray.stations)
+    await breathe()
     let stop = 0
     let heading = 0, elevation = 0
     const incline = new THREE.Quaternion()
@@ -146,18 +206,48 @@ export async function createCavernScene(
     let changeTime = 0
     let arrivedAt = 0
     let film: HTMLVideoElement | null = null
-    const art = finishCavern(scene, gltf.scene)
+    const art = finishCavern(scene, model)
+    await breathe()
     const candles = candlelight(scene)
     createReverse(scene, candles.add)
+    await breathe()
     const volume=lectern(scene,candles.add)
+    cleanup.push(volume.dispose)
+    await breathe()
     const leaf=createTurn()
+    cleanup.push(leaf.dispose)
     const flicker = candles.build()
-    const library = createLibrary(scene, gltf.scene)
+    await breathe()
+    const library = createLibrary(scene, model)
     house.rotateY(-.32)
     const relics = createRelics(scene, house)
+    await breathe()
     const armillary = createArmillary(requireObject('Scriptorium_|_Brass'))
     const newt = createNewt(scene)
-    const fox = createFox(scene)
+    // The optional model has been transferring alongside the room. Give it a
+    // short grace period before mounting the room without it.
+    let timeout = 0
+    const asset = await Promise.race([foxAsset, new Promise<undefined>(resolve => {
+      timeout = window.setTimeout(() => {
+        load.foxAbort.abort()
+        // Have it ready for the next visit.
+        if (import.meta.env.PROD) void warmModel(foxUrl).catch(() => {})
+        resolve(undefined)
+      }, 1200)
+    })])
+    window.clearTimeout(timeout)
+    let fox: ReturnType<typeof createFox> | undefined
+    if (asset) {
+      try {
+        fox = createFox(asset, requireObject('Bed'), art.contactTexture, foxActive)
+        asset.scene.visible = true
+        scene.add(fox.root)
+      } catch {
+        asset.scene.removeFromParent()
+        disposeScene(asset.scene)
+      }
+    }
+    await breathe()
     let activity = 1
     let alert = 0
     let curious = 0
@@ -170,13 +260,14 @@ export async function createCavernScene(
     relics.objects.slice(1).forEach((object,i)=>targetObjects.set(object,{relic:i+1}))
     tray.stations.forEach(({bottle},ingredient)=>targetObjects.set(bottle,{ingredient}))
     targetObjects.set(armillary.root, 'armillary')
-    const fireflies = createFireflies(scene, targetObjects.size)
+    if (fox) targetObjects.set(fox.root, 'fox')
+    const fireflies = createFireflies(scene, targetObjects.size - (fox ? 1 : 0))
     scene.updateMatrixWorld(true)
     const brewMaterial = brew instanceof THREE.Mesh && brew.material instanceof THREE.MeshStandardMaterial ? brew.material : null
     if (!brewMaterial || !(brew instanceof THREE.Mesh)) throw new Error('Brew requires a single standard material')
     const liquid = simmer()
     brew.material = liquid.material
-    if (!hasMaterial(gltf.scene, brewMaterial)) brewMaterial.dispose()
+    if (!hasMaterial(model, brewMaterial)) brewMaterial.dispose()
     const poses = relics.objects.map(object=>{
       const bounds = new THREE.Box3().setFromObject(object)
       const center = object.worldToLocal(bounds.getCenter(point(0,0,0)))
@@ -195,17 +286,26 @@ export async function createCavernScene(
       return { position, rotation: cameraToAim.quaternion, fov, shiftX, shiftY }
     }
     const camera = new THREE.PerspectiveCamera(42, 1, .08, 65)
-    const markers=affordance(scene,camera,canvas,targetObjects)
+    const markers=affordance(scene,camera,canvas,targetObjects,fox)
+    cleanup.push(markers.dispose)
+    await breathe()
+    let draggingPage = false
     let hovering = false
     let arrival=true
     const shadows=batchCasters(scene,[...relics.objects, ...armillary.rotors])
+    const refreshShadows = shadowUpdates(relics.objects, armillary.rotors)
+    await breathe()
+    prepareLighting(scene)
+    // The book turn renders a separate orthographic scene. Compile both
+    // before attaching the canvas, observers or any input handlers.
+    await Promise.all([renderer.compileAsync(scene, camera), leaf.compile(renderer)])
+    signal.throwIfAborted()
     const geometryBytes = countGeometryBytes(scene)
     const gpu = graphicsName(renderer)
     const times: number[] = []
     let dirty = true
     let shadowInFlight = false
     let showing = true
-    let disposed = false
     let reduced = false
     let lightweight = false
     let intent: SceneIntent = 'room'
@@ -230,6 +330,7 @@ export async function createCavernScene(
     const lookGoal = new THREE.Vector2()
     const lookRotation = new THREE.Quaternion()
     const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ')
+    let hoverEvent: PointerEvent | undefined
     let press: Press | undefined
     let pendingTap: { x: number; y: number; target: Target } | undefined
 
@@ -283,9 +384,6 @@ export async function createCavernScene(
       shadowInFlight = true
       lastFrame = 0
       from = { position: camera.position.clone(), rotation: camera.quaternion.clone(), fov: camera.fov, shiftX, shiftY }
-      // The tall entrance lens compresses the gap beside the house.
-      // Let the brush hover above the flight path through the portrait tour.
-      poses[5].home.set(...relics.brushSpot(stacked.matches,stop))
       to = getPose()
       forward.copy(to.rotation)
       if (intent === 'room') orient()
@@ -300,6 +398,7 @@ export async function createCavernScene(
       startCurious = curious
       bookSettled(false)
       canvas.dataset.camera = 'moving'
+      hoverEvent = undefined
       press = undefined
       pendingTap = undefined
       look.set(0, 0)
@@ -360,15 +459,22 @@ export async function createCavernScene(
     function render(now: number) {
       frame = 0
       if (disposed || !showing || document.hidden) return
-      if (lastTick && now - lastTick < (lightweight ? 31 : 12) && !dirty) {
-        queueFrame()
-        return
-      }
       const elapsed = now - transitionStart
       const instant = reduced || lightweight
       const duration = intent === 'room' && from.position.distanceTo(to.position) > 3 ? 1400 : intent === 'brew' ? 930 : 650
       const travel = instant ? 1 : smooth(progress(elapsed, duration))
       const moving = !instant && elapsed < duration
+      const covered = !moving && !shadowInFlight && coveredByProfile()
+      const reading = !moving && !shadowInFlight && intent === 'book' && !draggingPage && !leaf.turning()
+      const interval = covered ? 50 : reading ? 1000 / 30 : lightweight ? 31 : 12
+      if (lastTick && now - lastTick < interval - .1 && !dirty) {
+        queueFrame()
+        return
+      }
+      if (hoverEvent) {
+        updateHover(hoverEvent)
+        hoverEvent = undefined
+      }
       canvas.dataset.camera = moving ? 'moving' : intent
       const ambient = !reduced && !lightweight
       const dt = lastTick ? Math.min((now - lastTick) / 1000, .06) : 0
@@ -409,6 +515,8 @@ export async function createCavernScene(
           if (i!==0) facing.copy(to.rotation)
           yaw.setFromEuler(tilt.set(inspectPitch,inspectYaw+(i===0?.18:-.31),i===0?0:.04,'YXZ'))
           facing.multiply(yaw)
+          // The brush is modelled bristles down. Present it upright, as it rests in the pot.
+          if (i === 5) facing.multiply(yaw.setFromEuler(tilt.set(0, 0, Math.PI)))
           // The folio rests flat. Bring its +Y cover forward before the visitor's rotation.
           if (i === 7) facing.multiply(yaw.setFromEuler(tilt.set(Math.PI / 2, 0, 0)))
           if (object.parent && i!==0) {
@@ -419,31 +527,36 @@ export async function createCavernScene(
           if (object.parent) object.parent.worldToLocal(destination)
           if (i!==0) destination.sub(localCenter.copy(center).multiply(goalScale).applyQuaternion(facing))
         }
-        const lift = start.distanceToSquared(destination) > .001 ? Math.sin(Math.PI * travel) : 0
-        object.position.lerpVectors(start,destination,travel)
-        object.position.y += lift * .27
-        if (i!==0 && Math.min(start.z,destination.z)<-1.8 && Math.max(start.z,destination.z)>0) {
+        // Lift the brush straight through the pot opening and the purse
+        // clear of the fox's route before rotating or growing either.
+        const rise = i === 5 ? .17 : i === 1 && fox ? .36 : 0
+        const vertical = i === 5 ? .24 : .22
+        const homeDistance = start.distanceToSquared(home)
+        const leaving = rise > 0 && inspecting && homeDistance < .001
+        const returning = rise > 0 && !inspecting && homeDistance > .001
+        const flight = leaving ? smooth(progress(travel - vertical, 1 - vertical))
+          : returning ? smooth(progress(travel, 1 - vertical)) : travel
+        const docking = leaving ? smooth(progress(travel, vertical)) * (1 - flight)
+          : returning ? flight * smooth(progress(1 - travel, vertical)) : 0
+        const lift = start.distanceToSquared(destination) > .001 ? Math.sin(Math.PI * flight) : 0
+        object.position.lerpVectors(start,destination,flight)
+        object.position.y += lift * .27 + docking * rise
+        // Bank the house away from the pot so its brass legs clear the seated brush.
+        if (i === 0) object.position.x -= .36 * lift
+        // The purse joins the open aisle earlier, clearing the hearth as it rises.
+        const aisleEntry = i === 1 ? -.65 : -1.8
+        if (i!==0 && Math.min(start.z,destination.z)<aisleEntry && Math.max(start.z,destination.z)>0) {
           object.position.x *= 1-.58*lift
         }
-        object.scale.lerpVectors(sizing,goalScale,travel)
-        // Stow the brush before another relic reaches it. Reappear only on
-        // the final approach home, including when entering Look around.
-        if (i === 5) {
-          if (selectedRelic >= 0 && !inspecting) {
-            object.scale.copy(sizing).multiplyScalar(1 - smooth(progress(travel, .1)))
-          } else if (!inspecting && sizing.x < scale.x) {
-            object.scale.lerpVectors(sizing, scale, smooth(progress(travel - .9, .1)))
-          }
-          object.visible = object.scale.x > 0
-        }
+        object.scale.lerpVectors(sizing,goalScale,flight)
         yaw.setFromEuler(tilt.set(0,0,lift*(inspecting?-.13:.1)))
-        object.quaternion.slerpQuaternions(rotation,facing,travel).multiply(yaw)
+        object.quaternion.slerpQuaternions(rotation,facing,flight).multiply(yaw)
         if (inspecting) {
           object.localToWorld(readingLight.position.copy(center))
           readingLight.position.add(stash.set(-.53,.78,1.38))
         }
       }
-      relics.frame(ambientTime,!moving && intent==="room")
+      relics.frame(ambientTime,relics.objects[1].position.distanceToSquared(poses[1].home) < .000001)
       canvas.dataset.relic = String(selectedRelic)
       canvas.dataset.rotation = `${inspectYaw},${inspectPitch}`
 
@@ -479,6 +592,12 @@ export async function createCavernScene(
       alert = THREE.MathUtils.lerp(startAlert, intent === 'relic' ? 1 : 0,
         intent === 'relic' && !instant ? smooth(progress(elapsed, 155)) : travel)
       curious = THREE.MathUtils.lerp(startCurious, intent === 'brew' ? 1 : 0, travel)
+      const foxInRoom = intent !== 'brew' && intent !== 'book'
+      if (fox) {
+        fox.update(dt, instant, alert, camera, foxInRoom, foxInRoom || moving)
+        canvas.dataset.foxPhase = fox.phase
+        canvas.dataset.foxSeconds = String(fox.seconds)
+      }
       flicker(ambientTime)
       library(ambientTime, activity)
       markers.update(width,height,ambientTime,dt,intent==='room' && !moving,instant)
@@ -488,8 +607,7 @@ export async function createCavernScene(
         arrival=false
         markers.arrive(instant,stop)
       }
-      newt(ambientTime, curious)
-      fox(ambientTime, alert, intent !== 'brew' || travel < .72)
+      newt(ambientTime, curious, camera)
       if (ambient && !moving) {
         const cycle = ambientTime % 36
         const before = cycle - (ambientTime - previousTime)
@@ -501,10 +619,9 @@ export async function createCavernScene(
       }
       readingLight.intensity = intent === 'relic' ? 20 * travel : 0
       art.frame(ambientTime, instant, lightweight, tint, liquid.elixir.value)
-      // Update the shadow pass during travel and once at its final pose.
-      renderer.shadowMap.needsUpdate = moving || shadowInFlight || (ringShadow && intent === 'room' && stop <= 1)
-      shadows(renderer.shadowMap.needsUpdate)
       const settled = shadowInFlight && !moving
+      renderer.shadowMap.needsUpdate = refreshShadows(moving, settled, ringShadow && intent === 'room' && stop <= 1)
+      shadows(renderer.shadowMap.needsUpdate)
       shadowInFlight = moving
       renderer.info.autoReset = false
       renderer.info.reset()
@@ -545,7 +662,7 @@ export async function createCavernScene(
       canvas.dataset.project = String(selection)
       canvas.dataset.film = String(liquid.reveal.value)
       if(intent==='room')canvas.dataset.wayroot=canvas.dataset.ingredient0 || ''
-      if (moving || ambient) queueFrame()
+      if (moving || ambient || (foxInRoom && fox?.short)) queueFrame()
     }
 
     function hit(event:MouseEvent){
@@ -553,6 +670,7 @@ export async function createCavernScene(
       return markers.pick(event.clientX,event.clientY)
     }
     function pointerDown(event: PointerEvent) {
+      hoverEvent = undefined
       pendingTap = undefined
       if (!event.isPrimary) {
         press = undefined
@@ -581,13 +699,12 @@ export async function createCavernScene(
     function activate(event: MouseEvent) {
       const tap = pendingTap
       pendingTap = undefined
-      if (tap && canvas.dataset.camera === 'room' && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= tapSlop) {
+      if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= tapSlop && hit(event) === tap.target) {
         select(tap.target)
       }
     }
     function pointerMove(event: PointerEvent) {
       if (!event.isPrimary || canvas.dataset.camera !== 'room') return
-      const canLook = !reduced && !lightweight
       if (press?.id === event.pointerId) {
         const dx = event.clientX - press.x
         const dy = event.clientY - press.y
@@ -595,8 +712,16 @@ export async function createCavernScene(
         return
       }
       if (event.pointerType !== 'mouse') return
+      hoverEvent = event
+      if (reduced || lightweight) dirty = true
+      queueFrame()
+    }
+    function updateHover(event: PointerEvent) {
+      const canLook = !reduced && !lightweight
       const rect = canvas.getBoundingClientRect()
-      const target = hit(event)
+      const found = hit(event)
+      // A fox already on its visit has nothing to click. It still covers what is behind it.
+      const target = found === 'fox' && fox?.active ? undefined : found
       if (target) {
         lookGoal.copy(look)
       } else if (canLook) {
@@ -608,10 +733,10 @@ export async function createCavernScene(
       canvas.style.cursor = target ? 'pointer' : ''
       if(target || hovering) markers.select(target ? key(target) : '')
       hovering = !!target
-      if(reduced||lightweight){dirty=true;queueFrame()}
     }
     function clearPointer(event: PointerEvent) {
       if (!event.isPrimary) return
+      hoverEvent = undefined
       if (press?.id === event.pointerId) press = undefined
       if (event.type === 'pointercancel') pendingTap = undefined
       lookGoal.set(0, 0)
@@ -629,6 +754,21 @@ export async function createCavernScene(
     const visibility = new IntersectionObserver(([entry]) => {
       showing = entry.isIntersecting
       visibilityChanged()
+    })
+    cleanup.push(() => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      visibility.disconnect()
+      document.removeEventListener('visibilitychange', visibilityChanged)
+      canvas.removeEventListener('pointerdown', pointerDown)
+      canvas.removeEventListener('pointerup', pointerUp)
+      canvas.removeEventListener('click', activate)
+      canvas.removeEventListener('pointermove', pointerMove)
+      canvas.removeEventListener('pointerleave', clearPointer)
+      canvas.removeEventListener('pointercancel', clearPointer)
+      canvas.remove()
+      delete host.dataset.metrics
+      liquid.film.value?.dispose()
     })
     host.append(canvas)
     observer.observe(host)
@@ -652,8 +792,29 @@ export async function createCavernScene(
       queueFrame()
     })
     return {
+      hasFox: !!fox,
+      wakeFox() {
+        if (!fox || intent !== 'room') return
+        fox.wake(reduced || lightweight)
+        canvas.style.cursor = ''
+        if (hovering) markers.interrupt()
+        hovering = false
+        dirty = true
+        queueFrame()
+      },
+      foxVisit: () => fox?.snapshot(),
+      restoreFox(visit) {
+        fox?.restore(visit)
+        dirty = true
+        queueFrame()
+      },
       highlight(id){markers.select(id);dirty=true;queueFrame()},
       turn(state){leaf.set(state);dirty=true;queueFrame()},
+      dragPage(active) {
+        draggingPage = active
+        dirty = true
+        queueFrame()
+      },
       face(degrees, pitch = 0) {
         markers.interrupt()
         if (degrees || pitch) arrival = false
@@ -732,28 +893,7 @@ export async function createCavernScene(
           resize()
         } else restart(performance.now())
       },
-      dispose() {
-        markers.dispose()
-        leaf.dispose()
-        disposed = true
-        cancelAnimationFrame(frame)
-        observer.disconnect()
-        visibility.disconnect()
-        document.removeEventListener('visibilitychange', visibilityChanged)
-        canvas.removeEventListener('webglcontextlost', contextLost)
-        canvas.removeEventListener('pointerdown', pointerDown)
-        canvas.removeEventListener('pointerup', pointerUp)
-        canvas.removeEventListener('click', activate)
-        canvas.removeEventListener('pointermove', pointerMove)
-        canvas.removeEventListener('pointerleave', clearPointer)
-        canvas.removeEventListener('pointercancel', clearPointer)
-        canvas.remove()
-        delete host.dataset.metrics
-        liquid.film.value?.dispose()
-        disposeScene(scene)
-        renderer.dispose()
-        renderer.forceContextLoss()
-      },
+      dispose,
     }
   }
 }
@@ -789,15 +929,17 @@ function hasMaterial(model: THREE.Object3D, material: THREE.Material) {
   return found
 }
 
-function disposeScene(scene: THREE.Scene) {
+function disposeScene(scene: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
   const textures = new Set<THREE.Texture>()
+  const skins = new Set<THREE.Skeleton>()
   scene.traverse(object => {
     if (object instanceof THREE.SpotLight) object.shadow.dispose()
     if (object instanceof THREE.Mesh) {
       geometries.add(object.geometry)
       if (object instanceof THREE.InstancedMesh) object.dispose()
+      if (object instanceof THREE.SkinnedMesh) skins.add(object.skeleton)
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material)
     }
     if (object instanceof THREE.Sprite) materials.add(object.material)
@@ -807,5 +949,11 @@ function disposeScene(scene: THREE.Scene) {
     material.dispose()
   })
   geometries.forEach(geometry => geometry.dispose())
-  textures.forEach(texture => texture.dispose())
+  skins.forEach(skin => skin.dispose())
+  const images = new Set<ImageBitmap>()
+  textures.forEach(texture => {
+    if (typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap) images.add(texture.image)
+    texture.dispose()
+  })
+  images.forEach(image => image.close())
 }

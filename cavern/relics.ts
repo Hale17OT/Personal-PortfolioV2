@@ -1,5 +1,4 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { bake } from './bake'
 
@@ -28,8 +27,7 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
   const walnut = finish(0x42251a,.72), grain = finish(0x765033,.74)
   const linen = finish(0xcaad7b,.94), paper = finish(0xd4b986,.93)
   const wax = finish(0x8f3023,.48), slate = finish(0x4a454c,.77,.16,.04)
-  const silk = finish(0x78364e,.52,.05), enamel = [0x9f422d,0xbf7445,0xa99a46,0x3f7770].map(c=>finish(c,.32,.25))
-  const ink = new T.MeshStandardMaterial({color:0x95003c,roughness:.52,metalness:.05,emissive:0xca005e,emissiveIntensity:.91})
+  const enamel = [0x9f422d,0xbf7445,0xa99a46,0x3f7770].map(c=>finish(c,.32,.25))
   const gem = [0x363362,0x484789,0x64649e,0x303353,0x48496a].map(c=>finish(c,.35,.29,.023))
 
   function mesh(parent:T.Object3D, geometry:T.BufferGeometry, material:T.Material | T.Material[], at:XYZ = [0,0,0]) {
@@ -61,56 +59,17 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
     build(root)
     return root
   }
-  // Anchors use the desk, the front of the distiller's bench, and the passage
-  // furniture. The support pieces stay in the room when the relics lift.
-  const stool = new T.Group()
-  stool.name = 'Three-legged stool'
-  stool.position.set(.26,0,-1.44)
-  scene.add(stool)
-  const seat = finish(0xb28257,.87)
-  const board = document.createElement('canvas')
-  board.width=board.height=256
-  const wood=board.getContext('2d')!
-  wood.fillStyle='#e5d2b6'
-  wood.fillRect(0,0,256,256)
-  for(let i=0;i<900;i++){
-    const x=(i*89.27)%320-64,y=(i*19.73)%256
-    wood.strokeStyle=i%3?'#59392446':'#fff4cd78'
-    wood.beginPath()
-    wood.moveTo(x,y)
-    wood.bezierCurveTo(x+35,y-4,x+62,y+7*Math.sin(i),x+90,y)
-    wood.stroke()
-  }
-  seat.map=new T.CanvasTexture(board)
-  seat.map.colorSpace=T.SRGBColorSpace
-  disc(stool,seat,[0,.363,0],.327,.056,32)
-  disc(stool,walnut,[0,.323,0],.303,.032)
-  rim(stool,brass,[0,.348,0],.325,.004).rotation.x=Math.PI/2
-  for(let i=0;i<3;i++){
-    const a=i*2*Math.PI/3+.1
-    const leg = new T.Group()
-    leg.rotation.y=a
-    stool.add(leg)
-    mesh(leg,new T.CylinderGeometry(.046,.027,.43,10),walnut,[0,.131,.24]).rotation.x=-.21
-    for (const y of [.036,.262]) disc(leg,brass,[0,y,.24+(.131-y)*.21],.042,.014).rotation.x=-.21
-    disc(stool,edge,[.27*Math.sin(a),.39,.27*Math.cos(a)],.013,.005)
-  }
+  // Keep the soft floor contact in place when the purse leaves the hearth.
   const shade = document.createElement('canvas')
-  shade.width=shade.height=64
-  const pen=shade.getContext('2d')!
-  const shadow=pen.createRadialGradient(32,32,6,32,32,32)
-  shadow.addColorStop(0,'#160804cc')
+  shade.width = shade.height = 64
+  const pen = shade.getContext('2d')!
+  const shadow = pen.createRadialGradient(32,32,3,32,32,31)
+  shadow.addColorStop(0,'#160804b3')
   shadow.addColorStop(1,'#16080400')
-  pen.fillStyle=shadow
+  pen.fillStyle = shadow
   pen.fillRect(0,0,64,64)
-  const foot=mesh(stool,new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({
-    map:new T.CanvasTexture(shade),transparent:true,depthWrite:false
-  }),[0,.036,0])
-  foot.rotation.x=-Math.PI/2
-  foot.castShadow=false
-  const contact=bead(stool,finish(0x211108,.95),[0,.39,0],.205)
-  contact.scale.set(1,.025,.61)
-  const purse = dock([stool.position.x,.391,stool.position.z],-.09,p=>{
+  // The shell base meets the bed at y = -.012 here.
+  const purse = dock([.723,-.009,-.85],-.25,p=>{
     const hide=finish(0xb35e2c,.68)
     hide.emissive.set(0x451809)
     const shell=bead(p,hide,[0,.21,0],.28)
@@ -133,7 +92,14 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
     coin.position.set(0,.273,.2)
     p.add(coin)
   })
+  purse.scale.setScalar(.9)
   const clasp = purse.children[purse.children.length-1]
+  const contact = mesh(scene,new T.PlaneGeometry(.47,.31),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(shade), transparent:true, depthWrite:false,
+  }),[purse.position.x,.017,purse.position.z])
+  contact.rotation.set(-Math.PI/2,0,-purse.rotation.y)
+  contact.name = 'Purse floor contact'
+  contact.castShadow = contact.receiveShadow = false
 
   const rack = new T.Group()
   rack.position.set(2.88,1.94,-1.53)
@@ -182,57 +148,51 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
     }
   })
 
-  // Rise into the arch as the visitor approaches. From the low stone
-  // step the desk quill otherwise sweeps directly across the ferrule.
-  function brushSpot(portrait:boolean,stop:number):XYZ {
-    if(stop===2) return [-.59,2.93,-1.22]
-    if(stop>2) return [-.64,3.21,-1.22]
-    return portrait ? [-.57,3.035,-.94] : [-.984,1.951,-.94]
-  }
-  const brush = dock(brushSpot(false,0),.08,()=>{})
+  // The long brush is removable. Its two companions belong to the desk.
+  const brush = dock([-.737,1.2,.71],0,()=>{})
+  brush.rotation.set(-.06,0,-2.95)
+  brush.scale.setScalar(.6)
   const shaft = new T.Group()
-  shaft.rotation.z=.025
+  shaft.name = 'Brush shaft'
+  shaft.rotation.z = .025
   brush.add(shaft)
-  const lacquer = finish(0xe5b96b,.28,.08,.004)
-  lacquer.emissive.set(0x664420)
-  const metal = finish(0xffecbd,.21,.58,.003)
-  metal.emissive.set(0x887451)
-  function turned(m:T.Material, profile:number[][]) {
-    mesh(shaft,new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),24),m)
+  const wood = finish(0x6b3f22,.55,.02,.02)
+  wood.emissive.set(0x1c0d05)
+  const ferrule = finish(0xa9773c,.42,.7,.012)
+  ferrule.emissive.set(0x1a0f04)
+  const pigment = finish(0xa3174f,.7,.05,.009)
+  const hairs = finish(0x3a1a22,.78)
+  function turned(parent:T.Group, m:T.Material, profile:number[][], sides=24) {
+    return mesh(parent,new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),sides),m)
   }
-  turned(lacquer,[[-.115,.031],[-.055,.035],[.05,.033],[.34,.016],[.35,.012],[.357,0]])
-  for(const y of [.28,.303,-.07])disc(shaft,brass,[0,y,0],y<0?.036:.022,.009)
-  disc(shaft,metal,[0,-.163,0],.038,.114)
-  for(const y of [-.108,-.123,-.196,-.215])disc(shaft,brass,[0,y,0],.041,.008)
-  turned(ink,[[-.364,0],[-.322,.024],[-.283,.046],[-.249,.052],[-.218,.036]])
-  for(let i=0;i<14;i++){
+  turned(shaft,wood,[[-.115,.031],[-.055,.035],[.05,.033],[.34,.016],[.35,.012],[.357,0]])
+  for (const y of [.28,.303,-.07]) disc(shaft,brass,[0,y,0],y<0?.036:.022,.009)
+  disc(shaft,ferrule,[0,-.163,0],.038,.114)
+  for (const y of [-.108,-.123,-.196,-.215]) disc(shaft,brass,[0,y,0],.041,.008)
+  turned(shaft,pigment,[[-.364,0],[-.322,.024],[-.283,.046],[-.249,.052],[-.218,.036]])
+  for (let i=0;i<14;i++) {
     const a=2*Math.PI*i/14
     const hair=(y:number,r:number):XYZ=>[r*Math.cos(a),y,r*Math.sin(a)]
-    rail(shaft,silk,.0022,hair(-.218,.036),hair(-.25,.052),hair(-.284,.046),hair(-.322,.023))
+    rail(shaft,hairs,.0022,hair(-.218,.036),hair(-.25,.052),hair(-.284,.046),hair(-.322,.023))
   }
-  // Bristle tip to dry tail. Crosswise bands catch a broken specular streak.
-  const ribbon=new T.PlaneGeometry(1,1,4,64)
-  const curve=new T.CatmullRomCurve3([
-    [.009,-.353,0],[.057,-.426,.01],[.195,-.465,.026],[.29,-.431,.035],
-    [.262,-.389,.039],[.158,-.347,.031],[.172,-.298,.01],[.29,-.285,-.01],[.489,-.35,-.04],
-  ].map(a=>vec(a as XYZ)))
-  const colors:number[]=[]
-  const bands=[0xa00b50,0xde0f66,0xff4195,0xffabcf,0xe51a74].map(c=>new T.Color(c))
-  for(let i=0;i<=64;i++){
-    const t=i/64,center=curve.getPoint(t),tangent=curve.getTangent(t)
-    const width=(.009+.019*Math.sin(t*2*Math.PI)**2)*Math.min(1,4*(1-t))
-    const normal=new T.Vector3(-tangent.y,tangent.x,.16).normalize().multiplyScalar(width)
-    for(const [j,f] of [-1,-.62,.31,.54,1].entries()){
-      const vertex=center.clone().addScaledVector(normal,f)
-      ribbon.attributes.position.setXYZ(i*5+j,...vertex.toArray())
-      colors.push(...bands[j].clone().multiplyScalar(j===3?.58+.48*Math.cos(15*t):1).toArray())
-    }
+
+  const companions = new T.Group()
+  companions.name = 'Desk brush companions'
+  scene.add(companions)
+  for (const [i,[x,z,roll,pitch,scale]] of [[-.655,.735,.1,-.12,.8],[-.7,.735,.26,.05,.72]].entries()) {
+    const rest = new T.Group()
+    companions.add(rest)
+    rest.position.set(x,1,z)
+    rest.rotation.set(pitch,0,roll)
+    rest.scale.setScalar(scale)
+    turned(rest,i?walnut:grain,[[-.055,0],[-.05,.01],[.02,.011],[.1,.008],[.247,.011]],12)
+    turned(rest,ferrule,[[.242,.012],[.25,.014],[.286,.013],[.297,.015]],12)
+    disc(rest,brass,[0,.251,0],.014,.006,12)
+    const tip = turned(rest,finish(i?0x2f7d78:0xc98a2b,.86),i
+      ? [[.292,.012],[.313,.016],[.346,.014],[.357,.009],[.36,0]]
+      : [[.292,.013],[.317,.019],[.344,.018],[.353,.013],[.354,0]],12)
+    if (!i) tip.scale.z=.45
   }
-  ribbon.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const stroke=mesh(brush,ribbon,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}))
-  stroke.name='Wet stroke'
-  shaft.name='Brush shaft'
-  stroke.castShadow=false
 
   const plinth = new T.Group()
   plinth.position.set(-.64,.31,-6.18)
@@ -313,17 +273,15 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
   plinth.name='Stone plinth'
   const objects=[house,purse,bird,tiles,cabinet,brush,star,folio,cord]
   objects.forEach((object,i)=>{ if(i) object.name='Relic '+i })
-  // Thin silhouettes need a small touch target between their real surfaces.
-  for (const [root,at,size] of [[brush,[0,0,0],[.127,.685,.113]],
-    [cord,[.006,-.288,.015],[.239,.51,.083]]] as [T.Group,XYZ,XYZ][]) {
-    const proxy=box(root,edge,at,size)
-    proxy.visible=false
-  }
-  // Batch rigid siblings, keeping the clasp, trail and invisible tap proxies independent.
+  // Fill the gap between the cord strands. The brush uses its visible
+  // ferrule and the screen-space touch target, so the pot still occludes it.
+  const proxy = box(cord,edge,[.006,-.288,.015],[.239,.51,.083])
+  proxy.visible = proxy.castShadow = false
+  // Batch rigid siblings, keeping the clasp and tap proxy independent.
   function batch(group:T.Object3D){
     const sets=new Map<T.Material,T.Mesh[]>()
     for(const part of group.children){
-      if(!(part instanceof T.Mesh) || Array.isArray(part.material) || !part.visible || part===stroke)continue
+      if(!(part instanceof T.Mesh) || Array.isArray(part.material) || !part.visible)continue
       if(!sets.has(part.material))sets.set(part.material,[])
       sets.get(part.material)!.push(part)
     }
@@ -338,14 +296,9 @@ export function createRelics(scene: T.Scene, house: T.Object3D) {
       geometries.forEach(g=>g.dispose())
     }
   }
-  for(const root of [...objects.slice(1),shaft,hook,...stool.children,stool,rack])batch(root)
-  return {objects, brushSpot, frame(time:number,home:boolean) {
+  for (const root of [...objects.slice(1),shaft,hook,rack,...companions.children]) batch(root)
+  return {objects, frame(time:number, purseAtHome:boolean) {
     clasp.rotation.y=.43*Math.sin(time*1.35)
-    stroke.visible=home
-    contact.visible=home
-    if(home){
-      brush.position.y+=.016*Math.sin(time*1.67)
-      brush.rotateY(.16*Math.sin(time*.95))
-    }
+    contact.visible=purseAtHome
   }}
 }

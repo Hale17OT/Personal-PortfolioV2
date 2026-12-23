@@ -51,18 +51,8 @@ export function modeHref(to: Mode, hash: string): string {
     url.searchParams.set('mode', 'boring')
     url.hash = inventorySection(hash)
   } else {
-    url.searchParams.delete('mode')
-    const id = hash.replace(/^#/, '')
-    url.hash =
-      id === 'projects'
-        ? 'cauldron'
-        : id === 'top'
-          ? ''
-          : id === 'education' || id === 'expertise'
-            ? 'cv'
-            : id === 'services'
-              ? 'contact'
-              : id
+    url.searchParams.set('mode', 'cavern')
+    url.hash = hash
   }
   return url.href
 }
@@ -86,9 +76,9 @@ window.addEventListener('popstate', () => {
 export async function switchMode(to: Mode, origin: HTMLElement): Promise<void> {
   if (pending) return
   pending = true
-  // The inventory anchor tracks the reading position, independent of the last fragment.
+  // Both anchors track their current view, independent of the last fragment.
   const href =
-    to === 'cavern' && origin instanceof HTMLAnchorElement ? origin.href : modeHref(to, location.hash)
+    origin instanceof HTMLAnchorElement ? origin.href : modeHref(to, location.hash)
   const lamp = origin.querySelector('.light') ?? origin
   try {
     await cover(to, lamp.getBoundingClientRect(), paused.value, href)

@@ -133,7 +133,16 @@ export function createNewt(scene: THREE.Scene) {
     limbs.setMatrixAt(index,pivot.matrix)
   }
   const toeDirection = new THREE.Vector3()
-  return (seconds:number, alert:number) => {
+  // Enclose the full climb, tail sway and toes. The pose is a function
+  // of absolute time, so the first visible frame can sample it directly.
+  const path = new THREE.Box3(new THREE.Vector3(2.15,.60,-.66), new THREE.Vector3(2.57,1.21,-.40))
+  const frustum = new THREE.Frustum()
+  const projection = new THREE.Matrix4()
+  return (seconds:number, alert:number, camera: THREE.Camera) => {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projection)
+    body.visible = limbs.visible = eyes.visible = frustum.intersectsBox(path)
+    if (!body.visible) return
     const t = seconds*tau/36
     const climb = THREE.MathUtils.smoothstep(.5-.5*cos(t),.16,.78)
     const head = -.045 + .28*climb + alert*.061*(1-climb)

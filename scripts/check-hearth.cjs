@@ -1,7 +1,11 @@
 ﻿const assert = require('node:assert/strict')
+const { mkdir } = require('node:fs/promises')
+const { join } = require('node:path')
+const evidence = process.env.CAVERN_EVIDENCE_DIR || 'output/hearth'
 const { chromium } = require('playwright')
-const url = process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/'
+const url = require('./cavern-test-helpers.cjs').cavernUrl(process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/')
 async function run(){
+  await mkdir(evidence,{recursive:true})
   const browser = await chromium.launch({channel:process.env.CAVERN_BROWSER_CHANNEL,args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist']})
   try {
     const page = await browser.newPage({viewport:{width:1440,height:900},hasTouch:true})
@@ -11,7 +15,7 @@ async function run(){
       if(m.type()==='error' && /Shader Error|VALIDATE_STATUS/.test(m.text())) errors.push(m.text())
     })
     const camera = name => page.locator('canvas[data-camera="'+name+'"]').waitFor()
-    const shot = async name => page.screenshot({path:'output/hearth/'+name+'.jpg',quality:90})
+    const shot = async name => page.screenshot({path:join(evidence,name+'.jpg'),quality:90})
     const film = page.locator('video')
     await page.goto(url)
     await camera('room')

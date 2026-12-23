@@ -1,289 +1,267 @@
-import * as THREE from 'three'
+﻿import * as T from 'three'
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 
-const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-const color = (hex: number) => new THREE.Color(hex)
-const smooth = THREE.MathUtils.smoothstep
-const tau = Math.PI * 2
-const cream = color(0xffe6bd)
-const soot = color(0x281d1d)
-type Section = [x: number, y: number, z: number, width: number, height: number]
-type Sample = (t: number, angle: number) => [THREE.Vector3, THREE.Color]
+const bedLevel = .012
+const visit = ['wake', 'rise', 'ramble', 'settle'] as const
+type Clip = 'sleep' | 'headLiftYawn' | typeof visit[number]
+export type FoxVisit = { seconds: number; short: boolean }
 
-// Cross sections follow the spine in plan. All sculpting dimensions are in mm.
-function loft(sections: Section[]) {
-  const spine = new THREE.CatmullRomCurve3(sections.map(([x, y, z]) => v(x, y, z)))
-  const radii = new THREE.CatmullRomCurve3(sections.map(([, , , w, h], i) => v(w, h, i)), false, 'catmullrom')
-  return (t: number) => {
-    const center = spine.getPoint(t)
-    const direction = spine.getTangent(t)
-    const side = v(direction.z, 0, -direction.x).normalize()
-    const { x: w, y: h } = radii.getPoint(t)
-    return (x: number, y: number) => {
-      const p = center.clone().addScaledVector(side, x * w)
-      p.y += y * h
-      return p
+// Rasterize just the Bed under the route. No room raycasts, even for the
+// contact shadows. Heights are sampled in world space.
+function floorUnderRoute(bed: T.Object3D) {
+  const x0 = -.85, z0 = -3.45, step = .01, width = 211, depth = 501
+  const heights = new Float32Array(width * depth).fill(-Infinity)
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
+  bed.updateWorldMatrix(true, true)
+  bed.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    const { index, attributes } = part.geometry
+    const positions = attributes.position
+    function vertex(out: T.Vector3, i: number) {
+      out.fromBufferAttribute(positions, index ? index.getX(i) : i).applyMatrix4(part.matrixWorld)
+      out.x = (out.x - x0) / step
+      out.z = (out.z - z0) / step
     }
-  }
-}
-
-// One indexed surface per moving part, including the tapered guard hairs.
-class Coat {
-  private positions: number[] = []
-  private colors: number[] = []
-  private faces: number[] = []
-  private locks: [number, number, number][] = []
-  private seed = 237
-
-  private random() {
-    this.seed = (1664525 * this.seed + 1013904223) >>> 0
-    return this.seed / 4294967296
-  }
-
-  private vertex(p: THREE.Vector3, c: THREE.Color) {
-    this.positions.push(p.x, p.y, p.z)
-    this.colors.push(c.r, c.g, c.b)
-  }
-
-  surface(rows: number, sides: number, sample: Sample, fur = 0) {
-    const start = this.positions.length / 3
-    for (let i = 0; i <= rows; i++) {
-      for (let j = 0; j < sides; j++) {
-        const [p, c] = sample(i / rows, tau * j / sides)
-        this.vertex(p, fur ? c.clone().multiplyScalar(.83 + .34 * this.random()) : c)
-        if (i === rows) continue
-        const a = start + i * sides + j
-        const b = start + i * sides + (j + 1) % sides
-        this.faces.push(a, b, a + sides, b, b + sides, a + sides)
-        if (fur && i > 0 && p.y > 22) this.locks.push([a, a + sides, fur])
+    for (let i = 0, count = index?.count ?? positions.count; i < count; i += 3) {
+      vertex(a, i)
+      vertex(b, i + 1)
+      vertex(c, i + 2)
+      const left = Math.max(0, Math.ceil(Math.min(a.x, b.x, c.x)))
+      const right = Math.min(width - 1, Math.floor(Math.max(a.x, b.x, c.x)))
+      const near = Math.max(0, Math.ceil(Math.min(a.z, b.z, c.z)))
+      const far = Math.min(depth - 1, Math.floor(Math.max(a.z, b.z, c.z)))
+      if (left > right || near > far) continue
+      const abx = b.x - a.x, abz = b.z - a.z, acx = c.x - a.x, acz = c.z - a.z
+      const area = abx * acz - abz * acx
+      if (Math.abs(area) < 1e-9) continue
+      for (let z = near; z <= far; z++) {
+        for (let x = left; x <= right; x++) {
+          const u = ((x - a.x) * acz - (z - a.z) * acx) / area
+          const v = (abx * (z - a.z) - abz * (x - a.x)) / area
+          if (u >= -1e-7 && v >= -1e-7 && u + v <= 1.0000001) {
+            const j = z * width + x
+            heights[j] = Math.max(heights[j], a.y + u * (b.y - a.y) + v * (c.y - a.y))
+          }
+        }
       }
     }
-    const end = start + rows * sides
-    for (let j = 1; j < sides - 1; j++) {
-      this.faces.push(start, start + j + 1, start + j, end, end + j, end + j + 1)
-    }
-  }
-
-  mesh(material: THREE.Material) {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setIndex(this.faces)
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geometry.computeVertexNormals()
-    const normals = Array.from(geometry.getAttribute('normal').array)
-    // Comb along the surface, retaining the undercoat normals for soft lighting.
-    for (const [a, b, length] of this.locks) {
-      const root = new THREE.Vector3().fromArray(this.positions, a * 3)
-      const normal = new THREE.Vector3().fromArray(normals, a * 3)
-      const tangent = new THREE.Vector3().fromArray(this.positions, b * 3).sub(root).normalize()
-      const across = tangent.clone().cross(normal).normalize()
-      const dye = new THREE.Color().fromArray(this.colors, a * 3)
-      for (let i = 0; i < 2; i++) {
-        const base = root.clone().addScaledVector(across, (this.random() - .5) * 9)
-          .addScaledVector(normal, -.8).addScaledVector(tangent, -this.random() * 4)
-        const size = length * (.46 + this.random() * .68)
-        const tip = base.clone().addScaledVector(tangent, size)
-          .addScaledVector(normal, size * (.16 + this.random() * .27))
-          .addScaledVector(across, size * (this.random() - .5) * .43)
-        const index = this.positions.length / 3
-        this.vertex(base, dye)
-        this.vertex(base.clone().addScaledVector(across, size * .19), dye)
-        this.vertex(tip, dye.clone().multiplyScalar(.66 + this.random() * .95))
-        for (let k = 0; k < 3; k++) normals.push(normal.x, normal.y, normal.z)
-        this.faces.push(index, index + 1, index + 2)
-      }
-    }
-    geometry.setIndex(this.faces)
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
-    return new THREE.Mesh(geometry, material)
-  }
-}
-
-function torso(coat: Coat) {
-  const spine = loft([
-    [-134, 120, -5, 4, 6], [-178, 117, -35, 88, 94], [-171, 108, -97, 108, 111],
-    [-84, 103, -130, 111, 121], [12, 98, -110, 104, 111], [78, 103, -47, 95, 116],
-    [121, 97, 45, 107, 114], [125, 76, 110, 97, 85], [89, 58, 153, 5, 6],
-  ])
-  coat.surface(44, 32, (t, a) => {
-    const y = Math.sin(a)
-    const x = Math.cos(a)
-    const p = spine(t)(x, y)
-    p.y = Math.max(-10, p.y)
-    const c = color(0x9a411f).lerp(color(0xdf7630), smooth(y, -.55, .82))
-      .lerp(color(0x713c31), smooth(y, .67, 1) * (.42 + .15 * Math.cos(t * 25)))
-      .lerp(cream, (1 - smooth(t, .09, .32)) * smooth(-x, .1, .86))
-    return [p, c.multiplyScalar(.32 + .68 * smooth(p.y, 0, 100))]
-  }, 19)
-}
-
-function brush(coat: Coat) {
-  const tail = loft([
-    [159, 88, 25, 3, 3], [190, 79, 102, 40, 45], [161, 79, 164, 61, 61],
-    [85, 79, 196, 74, 65], [-4, 69, 193, 69, 61], [-79, 57, 160, 61, 53],
-    [-144, 48, 127, 44, 43], [-199, 35, 123, 24, 27], [-237, 24, 140, 1, 1],
-  ])
-  coat.surface(46, 30, (t, a) => {
-    const y = Math.sin(a)
-    const p = tail(t)(Math.cos(a), y)
-    const streak = t + .023 * Math.sin(a * 9 + 3 * t) + .017 * Math.cos(17 * a)
-    const c = color(0x8a3720).lerp(color(0xdf792e), smooth(y, -.55, .76))
-      .lerp(soot, .76 * smooth(streak, .34, .61))
-      .lerp(cream, smooth(streak, .58, .73))
-    return [p, c.multiplyScalar(.35 + .65 * smooth(p.y, 14, 88))]
-  }, 22)
-}
-
-function forepaws(coat: Coat) {
-  for (const x of [-258, -210]) {
-    const end = x === -258 ? 94 : 118
-    const paw = loft([
-      [x + 44, 87, -63, 7, 6], [x + 11, 52, -12, 31, 35], [x, 28, 40, 21, 25],
-      [x, 20, end - 16, 25, 21], [x + 3, 17, end, 18, 15], [x + 5, 16, end + 6, 1, 1],
-    ])
-    coat.surface(20, 24, (t, a) => {
-      const x = Math.cos(a)
-      const groove = Math.pow(Math.cos(x * 6.3), 8) * smooth(t, .59, .77)
-      const p = paw(t)(x, Math.sin(a) * (1 - groove * .18))
-      p.z -= groove * 4
-      return [p, color(0x9d4226).lerp(soot, smooth(t, .1, .57))
-        .lerp(color(0x694a3a), smooth(t, .5, .93)).multiplyScalar(1 - groove * .6)]
-    })
-  }
-}
-
-const skull = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.07, .37, -.14, 'YXZ'))
-  .setPosition(-143, 150, -6)
-
-function face(coat: Coat) {
-  const profile = loft([
-    [0, 1, -88, 2, 3], [0, 0, -55, 78, 65], [0, -1, -11, 98, 79],
-    [0, -5, 26, 86, 72], [0, -13, 53, 63, 56], [0, -27, 74, 42, 37],
-    [0, -38, 104, 30, 25], [0, -43, 132, 21, 18], [0, -42, 144, 3, 4],
-  ])
-  function contour(t: number, a: number, lift = 0) {
-    const x = Math.cos(a)
-    const y = Math.sin(a)
-    const cheek = Math.exp(-((t - .36) ** 2 + (y + .24) ** 2) * 13)
-    const orbit = Math.exp(-((t - .5) ** 2 * 155 + (y - .36) ** 2 * 15))
-    const p = profile(t)(x * (1 + .12 * cheek - .085 * orbit), y)
-    p.x += x * lift
-    p.y += y * lift
-    return p.applyMatrix4(skull)
-  }
-  coat.surface(40, 48, (u, a) => {
-    // Hair fans away from the bridge towards the ruff.
-    const t = 1 - u
-    const y = -Math.sin(a)
-    const band = Math.exp(-((t - .52) ** 2 * 85 + (y - .31) ** 2 * 16))
-    const brow = Math.exp(-((t - .46) ** 2 * 152 + (y - .66) ** 2 * 38))
-    const c = color(0xd76421).lerp(color(0xf49039), Math.max(0, y))
-      .lerp(cream, 1 - smooth(y + .075 * Math.cos(t * 16), -.26, .14))
-      .lerp(soot, band * .81).lerp(cream, brow * .74)
-    return [contour(t, -a), c.multiplyScalar(.56 + .44 * smooth(y, -.68, .2))]
-  }, 9)
-
-  for (const side of [-1, 1]) {
-    // Taper both ends of the closed lid into the orbital hollow.
-    coat.surface(16, 8, (u, a) => {
-      const width = .005 + .055 * Math.sin(Math.PI * u)
-      const angle = .55 - .33 * u - .1 * Math.sin(Math.PI * u) + width * Math.cos(a)
-      return [contour(.425 + .159 * u, side === 1 ? angle : Math.PI - angle,
-        1.7 - side * Math.sin(a) * width * 42), color(0x170f11)]
-    })
-    for (let i = 0; i < 5; i++) {
-      const root = contour(.72 + .024 * i, side === 1 ? -.11 : Math.PI + .11)
-      coat.surface(6, 4, (t, a) => {
-        const r = .68 - .63 * t
-        const p = root.clone().add(v(side * t * (55 + 4 * i),
-          (i - 1) * 7 * t - 14 * t * t + r * Math.cos(a),
-          -t * t * (42 - 8 * i) + side * r * Math.sin(a)))
-        return [p, color(0xccaa81)]
-      })
-    }
-  }
-  const nose = loft([[0, -39, 127, 5, 4], [0, -38, 135, 20, 14],
-    [0, -38, 146, 18, 12], [0, -39, 151, 8, 7], [0, -40, 152, 1, 1]])
-  coat.surface(12, 24, (t, a) => {
-    const y = Math.sin(a)
-    const p = nose(t)(Math.cos(a) * (1 + y * .28), y)
-    const nostril = Math.exp(-((Math.abs(p.x) - 12) ** 2 + (p.y + 36) ** 2) / 14)
-    p.z -= nostril * 4
-    return [p.applyMatrix4(skull), color(0x191619).lerp(color(0x685655), smooth(y, .67, 1))
-      .multiplyScalar(1 - nostril)]
   })
-}
-
-function pinna(side: number, material: THREE.Material) {
-  const ear = new Coat()
-  // A folded rim encloses a hollow, backlit concha. The color falloff is baked
-  // into the cup so it stays luminous without another light in the chamber.
-  ear.surface(20, 32, (t, a) => {
-    const x = Math.cos(a)
-    const front = -Math.sin(a)
-    const width = 44 * Math.pow(1 - t, .75) * (.84 + .35 * Math.sin(t * Math.PI))
-      * (.48 + .52 * smooth(t, 0, .18)) + .6
-    const inner = smooth(front, .32, .72) * smooth(t, .06, .23) * (1 - smooth(t, .64, .95))
-    const rim = smooth(front, .05, .4) * (1 - smooth(front, .4, .8))
-    const z = width * (.52 * front - .81 * Math.max(front, 0) ** 3)
-    const p = v(x * width + side * t * t * 11, t * 110, z - t * t * 10)
-    const c = color(0x633123).lerp(soot, smooth(t, .25, .94))
-      .lerp(color(0xf7b776), .77 * rim * (1 - t ** 3))
-      .lerp(color(0xff6733), inner).lerp(color(0xffd579), inner * (1 - t) ** 2)
-    return [p, c]
-  })
-  const mesh = ear.mesh(material)
-  mesh.position.set(56 * side, 39, -6).applyMatrix4(skull)
-  return mesh
-}
-
-function contact() {
-  const geometry = new THREE.PlaneGeometry(720, 594, 24, 20)
-  geometry.rotateX(-Math.PI / 2)
-  const positions = geometry.getAttribute('position')
-  const colors = []
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i)
-    const z = positions.getZ(i)
-    // Follow the fall of the hearth-side stone towards the camera.
-    positions.setY(i, 11 + .032 * x - .08 * z)
-    const radius = Math.hypot((x + 23) / 342, (z - .25 * x) / 278)
-    colors.push(.009, .004, .003, .86 * (1 - smooth(radius, .55, 1)))
+  return (x: number, z: number) => {
+    const gx = (x - x0) / step, gz = (z - z0) / step
+    const i = Math.floor(gx), j = Math.floor(gz)
+    if (i < 0 || j < 0 || i + 1 >= width || j + 1 >= depth) return bedLevel
+    const k = j * width + i
+    const a = heights[k], b = heights[k + 1], c = heights[k + width], d = heights[k + width + 1]
+    if (!Number.isFinite(a + b + c + d)) return bedLevel
+    return T.MathUtils.lerp(T.MathUtils.lerp(a, b, gx - i), T.MathUtils.lerp(c, d, gx - i), gz - j)
   }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4))
-  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-    transparent: true, vertexColors: true, depthWrite: false,
+}
+
+export function createFox({ scene: rig, animations }: Pick<GLTF, 'scene' | 'animations'>, bed: T.Object3D,
+  shade: T.Texture, notify: (visit?: FoxVisit) => void,
+) {
+  const root = new T.Group()
+  root.name = 'Blind fox'
+  root.position.set(.39, bedLevel, -.32)
+  root.add(rig)
+  const mixer = new T.AnimationMixer(rig)
+  const names: Clip[] = ['sleep', 'headLiftYawn', ...visit]
+  const actions = new Map(names.map(name => {
+    const clip = T.AnimationClip.findByName(animations, name)
+    if (!clip) throw new Error('Fox export is missing ' + name)
+    const action = mixer.clipAction(clip).setLoop(T.LoopOnce, 1)
+    return [name, action] as const
   }))
-}
+  const duration = (name: Clip) => actions.get(name)!.getClip().duration
+  const walkLength = visit.reduce((total, name) => total + duration(name), 0)
+  const floor = floorUnderRoute(bed)
 
-export function createFox(scene: THREE.Scene): (seconds: number, alert: number, visible: boolean) => void {
-  const fox = new THREE.Group()
-  fox.name = 'Blind fox'
-  // Center on the flat stone beside the hearth, clear of the bottom controls.
-  fox.position.set(.39, .012, -.32)
-  fox.scale.set(.00109, .001, .001)
-  const fur = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 })
-  const resting = new Coat()
-  brush(resting)
-  forepaws(resting)
-  face(resting)
-  const back = new Coat()
-  torso(back)
-  const ribs = back.mesh(fur)
-  const amber = new THREE.MeshBasicMaterial({ vertexColors: true })
-  const left = pinna(-1, amber)
-  const right = pinna(1, amber)
-  fox.add(resting.mesh(fur), ribs, left, right, contact())
-  scene.add(fox)
-
-  function pose(seconds: number, alert: number, visible = true) {
-    fox.visible = visible
-    const phase = seconds * 1.87
-    const breath = Math.sin(phase) - .16 * Math.sin(phase * 2)
-    ribs.scale.set(1, 1 + .026 * breath, 1 + .012 * breath)
-    left.rotation.set(-.52 + .46 * alert, -.08 + .34 * alert, .57 - .44 * alert, 'YXZ')
-    right.rotation.set(-.42 + .38 * alert, .56 - .27 * alert, -.76 + .49 * alert, 'YXZ')
+  function joint(name: string) {
+    const node = rig.getObjectByName(name)
+    if (!node || !node.parent || !node.parent.parent) throw new Error('Fox export is missing ' + name)
+    return node
   }
-  pose(0, 0)
-  return pose
+  const paws = ['F-1Paw', 'F1Paw', 'H-1Paw', 'H1Paw'].map(name => {
+    const toe = joint(name)
+    return { toe, chain: [toe.parent!.parent!, toe.parent!, toe].map((node, i) => ({
+      node, weight: [.29, .53, .18][i], rest: new T.Vector3(),
+    })) }
+  })
+  const ears = ['Ear-1', 'Ear1'].map((name, i) => ({
+    node: joint(name), side: i ? 1 : -1, rest: new T.Quaternion(),
+  }))
+  const center = new T.Vector3(), bounds = new T.Box3(), sample = new T.Vector3()
+  const view = new T.Frustum(), projection = new T.Matrix4(), inverse = new T.Matrix4()
+  const worldSphere = new T.Sphere()
+  const q = new T.Quaternion(), ear = new T.Euler()
+  const bones: T.Object3D[] = [], skins: T.SkinnedMesh[] = []
+  rig.traverse(part => {
+    if (part instanceof T.Bone) bones.push(part)
+    if (part instanceof T.SkinnedMesh) {
+      part.boundingSphere = new T.Sphere()
+      skins.push(part)
+    }
+  })
+  const ribs = joint('Ribs'), pelvis = joint('Pelvis')
+  const shadowBones = [...paws.map(p => p.toe), ribs, joint('Chest'), pelvis,
+    joint('Brush4'), joint('Brush7'), joint('Mask')]
+  const geometry = new T.BufferGeometry()
+  const vertices = new T.BufferAttribute(new Float32Array(shadowBones.length * 12), 3).setUsage(T.DynamicDrawUsage)
+  const colours = new T.BufferAttribute(new Float32Array(shadowBones.length * 16).fill(1), 4).setUsage(T.DynamicDrawUsage)
+  const corners = [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]
+  geometry.setAttribute('position', vertices)
+  geometry.setAttribute('color', colours)
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(shadowBones.flatMap(() => [0, 1, 1, 1, 0, 0, 1, 0]), 2))
+  geometry.setIndex(shadowBones.flatMap((_, i) => [0, 2, 1, 2, 3, 1].map(index => i * 4 + index)))
+  const shadows = new T.Mesh(geometry, new T.MeshBasicMaterial({
+    map: shade, color: 0x160700, transparent: true, depthWrite: false, vertexColors: true,
+  }))
+  shadows.name = 'Fox contact shadows'
+  shadows.frustumCulled = false // The fox's root controls visibility for the whole batch.
+  root.add(shadows)
+  const corner = new T.Vector3(), slope = new T.Euler()
+
+  let state: FoxVisit | undefined
+  let idle = 0, entryBreath = 0
+  let current: Clip | undefined, sampledTime = -1, sampledAlert = -1
+  let fitted = false
+  const smooth = T.MathUtils.smoothstep
+  function pose(clip: Clip, t: number, alert: number) {
+    if (current === clip && t === sampledTime && alert === sampledAlert) return
+    if (fitted) for (const { chain } of paws) for (const item of chain) item.node.position.copy(item.rest)
+    for (const { node, rest } of ears) if (current) node.quaternion.copy(rest)
+
+    const weight = (clip === 'wake' || clip === 'headLiftYawn') && entryBreath > 0
+      ? 1 - smooth(t, 0, .15) : 0
+    const sleep = actions.get('sleep')!, action = actions.get(clip)!
+    if (current !== clip) {
+      mixer.stopAllAction()
+      action.play()
+    }
+    if (weight > 0) {
+      sleep.play()
+      sleep.paused = true
+      sleep.time = entryBreath
+      sleep.setEffectiveWeight(weight)
+    } else if (clip !== 'sleep') sleep.stop()
+    action.paused = true
+    action.time = t
+    action.setEffectiveWeight(1 - weight)
+    mixer.update(0)
+
+    for (const { node, side, rest } of ears) {
+      rest.copy(node.quaternion)
+      node.quaternion.multiply(q.setFromEuler(ear.set(-.29 * alert, side * .13 * alert, side * .25 * alert)))
+    }
+    rig.updateMatrixWorld(true)
+    const fit = clip === 'ramble'
+      ? 1 - smooth(t, 0, .65) + smooth(t, duration(clip) - .65, duration(clip)) : 1
+    fitted = fit > 0
+    if (fitted) {
+      for (const { toe, chain } of paws) {
+        toe.getWorldPosition(sample)
+        const correction = (floor(sample.x, sample.z) - bedLevel) * fit
+        for (const { node, rest, weight } of chain) {
+          rest.copy(node.position)
+          node.parent!.getWorldQuaternion(q).invert()
+          node.position.add(sample.set(0, correction * weight, 0).applyQuaternion(q))
+        }
+      }
+      rig.updateMatrixWorld(true)
+    }
+    current = clip
+    sampledTime = t
+    sampledAlert = alert
+    bounds.makeEmpty()
+    for (const bone of bones) bounds.expandByPoint(sample.setFromMatrixPosition(bone.matrixWorld))
+    // Include fur, whiskers and pads beyond the joints at every sampled pose.
+    bounds.expandByScalar(.13).getBoundingSphere(worldSphere)
+    for (const skin of skins) {
+      inverse.copy(skin.matrixWorld).invert()
+      skin.boundingSphere!.copy(worldSphere).applyMatrix4(inverse)
+    }
+    center.setFromMatrixPosition(ribs.matrixWorld).lerp(sample.setFromMatrixPosition(pelvis.matrixWorld), .34)
+  }
+
+  function settleShadows() {
+    for (const [i, bone] of shadowBones.entries()) {
+      const paw = i < 4
+      sample.setFromMatrixPosition(bone.matrixWorld)
+      const ground = floor(sample.x, sample.z)
+      const height = sample.y - ground
+      const opacity = paw ? Math.max(0, .79 - height * 10) : Math.max(.10, .62 - height * 1.55)
+      const dx = (floor(sample.x + .035, sample.z) - floor(sample.x - .035, sample.z)) / .07
+      const dz = (floor(sample.x, sample.z + .035) - floor(sample.x, sample.z - .035)) / .07
+      q.setFromEuler(slope.set(-Math.atan(dz), 0, Math.atan(dx)))
+      sample.setY(ground + .006).sub(root.position)
+      const size = paw ? .108 : .39
+      for (const [j, [x, z]] of corners.entries()) {
+        corner.set(x * size, 0, z * size).applyQuaternion(q).add(sample)
+        vertices.setXYZ(i * 4 + j, corner.x, corner.y, corner.z)
+        colours.setW(i * 4 + j, opacity)
+      }
+    }
+    vertices.needsUpdate = colours.needsUpdate = true
+  }
+
+  function update(dt: number, steady: boolean, alert: number, camera: T.Camera, advance: boolean, show: boolean) {
+    if (!show) {
+      root.visible = false
+      return
+    }
+    // Turning motion off ends a walk at rest. The in-place yawn stays available.
+    if (steady && state && !state.short) {
+      state = undefined
+      idle = 0
+      notify()
+    }
+    if (advance && state) {
+      state.seconds += dt
+      if (state.seconds >= (state.short ? duration('headLiftYawn') : walkLength)) {
+        state = undefined
+        idle = 0
+        notify()
+      }
+    } else if (advance && !state && !steady) idle = (idle + dt) % duration('sleep')
+    let clip: Clip = 'sleep', elapsed = steady ? 0 : idle
+    if (state) {
+      elapsed = state.seconds
+      clip = 'headLiftYawn'
+      if (!state.short) for (const name of visit) {
+        clip = name
+        if (elapsed < duration(name)) break
+        elapsed -= duration(name)
+      }
+    }
+    if (current !== clip || elapsed !== sampledTime || alert !== sampledAlert) {
+      pose(clip, elapsed, alert)
+      settleShadows()
+    }
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    root.visible = view.intersectsBox(bounds)
+  }
+
+  root.updateMatrixWorld(true)
+  pose('sleep', 0, 0)
+  settleShadows()
+  return {
+    root, center, bounds, update,
+    get active() { return !!state },
+    get short() { return state?.short === true },
+    get phase() { return current },
+    get seconds() { return state?.seconds ?? 0 },
+    snapshot: () => state && { ...state },
+    restore(saved: FoxVisit) {
+      if (typeof saved.short !== 'boolean' || !Number.isFinite(saved.seconds) || saved.seconds < 0 ||
+          saved.seconds >= (saved.short ? duration('headLiftYawn') : walkLength)) return
+      state = { ...saved }
+      notify(state)
+    },
+    wake(steady: boolean) {
+      if (state) return
+      entryBreath = steady ? 0 : idle
+      state = { seconds: 0, short: steady }
+      notify(state)
+    },
+  }
 }

@@ -9,6 +9,7 @@ export default defineConfig({
     port: 5173,
   },
   build: {
+    manifest: 'cavern-warm.json',
     target: 'es2020',
     sourcemap: false,
   },

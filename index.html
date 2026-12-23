@@ -6,13 +6,26 @@
     <meta name="theme-color" content="#0d1417" />
     <meta name="description" content="Hallelujah Abdissa is a Software Engineer in Addis Ababa, Ethiopia (UTC+3), looking for a full-time remote position from January 2027." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Hallelujah Abdissa · Software Engineer · The Ink Cavern" />
+    <meta property="og:title" content="Hallelujah Abdissa · Software Engineer" />
     <meta property="og:description" content="Hallelujah Abdissa is a Software Engineer in Addis Ababa, Ethiopia (UTC+3), looking for a full-time remote position from January 2027." />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Hallelujah Abdissa · Software Engineer · The Ink Cavern" />
+    <meta name="twitter:title" content="Hallelujah Abdissa · Software Engineer" />
     <meta name="twitter:description" content="Hallelujah Abdissa is a Software Engineer in Addis Ababa, Ethiopia (UTC+3), looking for a full-time remote position from January 2027." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23131d1f' d='M16 0 32 16 16 32 0 16Z'/%3E%3Cpath fill='%23dcb274' d='M16 6 21 16 16 26 11 16Z'/%3E%3C/svg%3E" />
-    <title>Hallelujah Abdissa · Software Engineer · The Ink Cavern</title>
+    <title>Hallelujah Abdissa · Software Engineer</title>
+    <script>
+      if (new URLSearchParams(location.search).get('mode') !== 'cavern') {
+        for (const name of ['source-sans-3', 'uncial-antiqua', 'fondamento-italic']) {
+          const font = document.createElement('link')
+          font.rel = 'preload'
+          font.as = 'font'
+          font.type = 'font/woff2'
+          font.crossOrigin = 'anonymous'
+          font.href = '/fonts/' + name + '.woff2'
+          document.head.append(font)
+        }
+      }
+    </script>
     <link rel="stylesheet" href="/cavern/design/type.css" />
   </head>
   <body>

@@ -6,7 +6,7 @@ async function run() {
   try {
     for (const [width, height, deviceScaleFactor=1] of [[1440,900,1.5],[390,844,3],[320,568,2],[844,390,3],[1440,844], [1024,844], [768,844], [390,844], [320,568], [568,320], [844,390]]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor })
-      await page.goto(process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/')
+      await page.goto(require('./cavern-test-helpers.cjs').cavernUrl(process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/'))
       const canvas = page.locator('canvas[data-camera="room"]')
       await canvas.waitFor()
       const bounds = await canvas.boundingBox()

@@ -3,7 +3,7 @@ const { chromium } = require('playwright')
 
 const rows = [
   ['movn','Movn Platform','Writing desk'],
-  ['shoptr','ShopTR','Workshop'],
+  ['shoptr','ShopTR','Grotto'],
   ['checklist-app','Safety Checklist','Workshop'],
   ['power-platform','Power Platform Portfolio','Stone arch'],
   ['folder-icon-generator','Folder Icon Generator','Stone arch'],
@@ -199,6 +199,7 @@ async function run() {
       url=`http://127.0.0.1:${server.httpServer.address().port}/`
     }
     browser=await chromium.launch({channel:process.env.CAVERN_BROWSER_CHANNEL,args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist']})
+    url = require('./cavern-test-helpers.cjs').cavernUrl(url)
     await roomRoutes(browser,url)
     await tableRoutes(browser,url)
     await motionAndCancellation(browser,url)

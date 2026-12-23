@@ -2,7 +2,8 @@
 // node scripts/verify-phase6.cjs http://localhost:5322/
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
-const root = new URL(process.argv[2] || process.env.CAVERN_URL || 'http://localhost:5197/')
+const { observeInventory, verifyInventoryIsolation } = require('./cavern-test-helpers.cjs')
+const root = new URL(process.argv[2] || process.env.CAVERN_TEST_URL || process.env.CAVERN_URL || 'http://localhost:5197/')
 root.searchParams.set('mode', 'boring')
 const sizes = [
   [1440, 900],
@@ -14,6 +15,7 @@ const sizes = [
   [568, 320],
 ]
 const scenes = ['house', 'clasp', 'wing', 'spark', 'drawer0', 'brush', 'facets', 'ring1', 'cord', 'cover']
+const model = /\/spring(?:-phone)?(?:\.glb)?(?:-[\w-]+)?\.(?:glb|gz)(?:\?.*)?$/i
 const frames = (p, n = 2) =>
   p.evaluate(
     (n) =>
@@ -54,12 +56,16 @@ async function inventory(browser) {
   const p = await browser.newPage({ reducedMotion: 'reduce' })
   const faults = []
   p.on('pageerror', (e) => faults.push(e.message))
-  p.on('request', (r) => {
-    if (/spring\.glb|\/scene[-.]|three[./_-]/i.test(r.url())) faults.push(r.url())
-  })
+  await observeInventory(p)
   await p.goto(root.href + '#hstack')
   await p.locator('#hstack details[open]').waitFor()
   await p.evaluate(() => document.fonts.ready)
+  assert.deepEqual(
+    await p.locator('link[rel="preload"][as="font"]').evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')).sort(),
+    ),
+    ['/fonts/fondamento-italic.woff2', '/fonts/source-sans-3.woff2', '/fonts/uncial-antiqua.woff2'],
+  )
   assert.equal(await p.locator('#projects article').count(), 8)
   assert.equal(await p.locator('#hstack button,#hstack video,#ninth a[href*=github]').count(), 0)
   assert.equal(await p.locator('#hstack a[href="https://github.com/Hale17OT/Hstack"]').count(), 1)
@@ -78,6 +84,9 @@ async function inventory(browser) {
     scenes.map(() => true),
   )
   const still = () => p.locator('main .relic').evaluateAll((els) => els.map((e) => e.innerHTML))
+  // The first lamp frame applies the completed poses even in reduced motion.
+  await p.waitForFunction(() => [...document.querySelectorAll('main .relic')]
+    .every(relic => relic.closest('summary,figure').classList.contains('awake')))
   const first = await still()
   await p.locator('#hstack summary').hover()
   await frames(p, 10)
@@ -97,6 +106,7 @@ async function inventory(browser) {
   await p.emulateMedia({ media: 'screen' })
   await p.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   assert.equal(await p.locator('details[open]').count(), 1)
+  await verifyInventoryIsolation(p)
   await p.evaluate(() => {
     sessionStorage.setItem('ink-cavern:preferences', JSON.stringify({ lightweight: true }))
   })
@@ -104,6 +114,7 @@ async function inventory(browser) {
   await p.reload()
   await p.locator('.still:disabled').waitFor({ state: 'attached' })
   assert.equal(await p.locator('.still').getAttribute('aria-checked'), 'true')
+  await verifyInventoryIsolation(p)
   assert.deepEqual(faults, [])
   await p.close()
 }
@@ -115,6 +126,74 @@ async function checkLightSource(p, selector) {
     return Math.hypot(m.e - b.x - b.width / 2, m.f - b.y - b.height / 2)
   }, selector)
   assert(distance < 1, selector + ' light is not at the lamp')
+}
+
+async function idleLamp(browser) {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  try {
+    await p.addInitScript(() => {
+      window.lampFrames = 0
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (callback) => raf((time) => {
+        window.lampFrames++
+        callback(time)
+      })
+    })
+    await p.goto(root.href)
+    const light = p.locator('.mouth .light')
+    const flicker = p.locator('.mouth .lamp-flicker')
+    await flicker.waitFor({ state: 'attached' })
+    await p.evaluate(() => document.fonts.ready)
+    const count = () => p.evaluate(() => window.lampFrames)
+    const checkAsleep = async () => {
+      const before = await count()
+      await p.waitForTimeout(350)
+      assert.equal(await count(), before, 'The inventory frame loop sleeps')
+    }
+    // Arrival can start the three-second house drawing beside the header.
+    await p.waitForTimeout(6000)
+    await checkAsleep()
+    const opacities = await flicker.evaluate(async (el) => {
+      const samples = []
+      for (let i = 0; i < 5; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 85))
+        samples.push(Number(getComputedStyle(el).opacity))
+      }
+      return samples
+    })
+    assert(Math.max(...opacities) - Math.min(...opacities) > 0.04, 'CSS flickers while the loop sleeps')
+    const base = Number(await light.evaluate((el) => el.style.opacity))
+    const before = await count()
+    const box = await p.locator('.mouth').boundingBox()
+    await p.mouse.move(box.x + box.width + 24, box.y + box.height / 2)
+    await p.waitForFunction(
+      (base) => Number(document.querySelector('.mouth .light').style.opacity) > base + 0.05,
+      base,
+      { polling: 25, timeout: 1500 },
+    )
+    assert((await count()) > before, 'Pointer proximity wakes the inventory frame loop')
+    assert.equal(await p.locator('.sky').evaluate((el) => el.style.opacity), '0', 'Proximity works outside hover')
+    await p.waitForTimeout(850)
+    await checkAsleep()
+    await p.mouse.move(1430, 10)
+    await p.waitForFunction(
+      (base) => Number(document.querySelector('.mouth .light').style.opacity) === base,
+      base,
+      { polling: 25, timeout: 1500 },
+    )
+    await checkAsleep()
+    await p.locator('.still').click()
+    await p.waitForFunction(() => document.querySelector('.still').getAttribute('aria-checked') === 'true')
+    assert.equal(await flicker.evaluate((el) => getComputedStyle(el).animationName), 'none')
+    await p.locator('.still').click()
+    await p.waitForFunction(() => getComputedStyle(document.querySelector('.mouth .lamp-flicker')).animationName === 'lamp-flicker')
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    await p.reload()
+    await flicker.waitFor({ state: 'attached' })
+    assert.equal(await flicker.evaluate((el) => getComputedStyle(el).animationName), 'none')
+  } finally {
+    await p.close()
+  }
 }
 
 async function motion(browser, width, height, colorScheme) {
@@ -162,6 +241,7 @@ async function motion(browser, width, height, colorScheme) {
     () =>
       document.querySelector('#movn details').open && !document.querySelector('#movn .notes').style.height,
   )
+  assert.equal(await href(p), '#movn', 'An open project on screen should open its scroll')
   await p.locator('#movn button').click()
   await p.locator('#movn video').waitFor()
   await p.locator('#movn button').click()
@@ -174,13 +254,13 @@ async function motion(browser, width, height, colorScheme) {
   await p.locator('#hstack summary').hover()
   const ring = p.locator('#hstack [data-part=ring1]')
   const one = await ring.getAttribute('transform')
-  await frames(p, 14)
-  assert.notEqual(await ring.getAttribute('transform'), one)
+  await p.waitForFunction(before =>
+    document.querySelector('#hstack [data-part=ring1]').getAttribute('transform') !== before, one)
   await p.locator('#ninth summary').hover()
   const facet = p.locator('#ninth [data-part=cap] path')
   const initial = await facet.getAttribute('d')
-  await frames(p, 25)
-  assert.notEqual(await facet.getAttribute('d'), initial)
+  await p.waitForFunction(before =>
+    document.querySelector('#ninth [data-part=cap] path').getAttribute('d') !== before, initial)
   assert.equal(
     await p.locator('#ninth [data-part=stone]').evaluate((el) => getComputedStyle(el).opacity),
     '1',
@@ -198,12 +278,13 @@ async function motion(browser, width, height, colorScheme) {
       .locator('#' + name + ' figure')
       .evaluate((el) => getComputedStyle(el).position !== 'static')
     assert(anchored, 'Pool anchored to ' + name + ' drawing')
+    assert.equal(await href(p), '', 'Entering from ' + name + ' should open the room')
     await fit(p)
   }
   assert.equal(await p.locator('#hstack summary').evaluate((el) => el.classList.contains('awake')), true)
   await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await p.waitForFunction(() => document.querySelector('.ember').style.opacity === '0')
-  assert.equal(await href(p, '.ending'), '#contact')
+  assert.equal(await href(p, '.ending'), '', 'Entering from the end of the page should open the room')
   await p.locator('.ending').hover()
   await p.waitForFunction(() => document.querySelector('.sky').style.opacity === '1')
   await checkLightSource(p, '.ending')
@@ -237,8 +318,8 @@ async function roundTrip(browser, origin) {
     point && !point.reduced && Math.hypot(point.x - expected[0], point.y - expected[1]) < 0.01,
     'Ink flood starts at ' + origin,
   )
-  await p.waitForURL((url) => !url.searchParams.has('mode'), { waitUntil: 'commit' })
-  assert.equal(new URL(p.url()).hash, origin === '.ending' ? '#contact' : '#hstack')
+  await p.waitForURL((url) => url.searchParams.get('mode') === 'cavern', { waitUntil: 'commit' })
+  assert.equal(new URL(p.url()).hash, origin === '.ending' ? '' : '#hstack')
   await p.goBack({ waitUntil: 'domcontentloaded' })
   await p.locator('#hstack details[open]').waitFor()
   await p.waitForFunction((sel) => document.activeElement.matches(sel), origin)
@@ -248,14 +329,15 @@ async function roundTrip(browser, origin) {
 
 async function scrollCord(browser) {
   const cavern = new URL(root)
-  cavern.searchParams.delete('mode')
+  cavern.searchParams.set('mode', 'cavern')
   const p = await browser.newPage({ hasTouch: true })
   const faults = []
   p.on('pageerror', (error) => faults.push(error.message))
   // Exercise the actual reader and history even on a machine without WebGL.
-  await p.route('**/spring.glb', (request) => request.abort())
+  await p.route(model, (request) => request.abort())
   await p.goto(cavern.href + '#house')
   await p.locator('dialog.offline .parchment').waitFor()
+  assert.equal(await p.locator('link[rel="preload"][as="font"]').count(), 0)
   await p.evaluate(() => document.fonts.ready)
   const cord = p.getByRole('button', { name: 'Close', exact: true })
   const tag = cord.getByText('Roll up')
@@ -375,9 +457,11 @@ async function scrollCord(browser) {
 }
 
 ;(async () => {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ channel: process.env.CAVERN_BROWSER_CHANNEL })
   try {
     await inventory(browser)
+    await idleLamp(browser)
+    console.log('Phase 6 lamp sleep, flicker and pointer wake passed.')
     await scrollCord(browser)
     console.log('Phase 6 scroll cord passed.')
     for (const scheme of ['light', 'dark'])

@@ -98,6 +98,7 @@ async function run() {
     page.on('console', m => { if (m.type()==='error') errors.push(m.text()) })
     const phase = name => page.waitForFunction(s => document.querySelector('canvas').dataset.pour === s, name)
     const bottle = i => page.locator('#bottle-'+i)
+    url = require('./cavern-test-helpers.cjs').cavernUrl(url)
     await page.goto(url+'#cauldron')
     await page.locator('canvas[data-camera=brew][data-project="-1"][data-pour=idle]').waitFor()
     assert.equal(await page.locator('.parchment,video').count(), 0)

@@ -4,7 +4,7 @@ const path = require('node:path')
 const fs = require('node:fs/promises')
 
 const root = process.env.CAVERN_EVIDENCE_DIR || 'output/phase4'
-const base = process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/'
+const base = require('./cavern-test-helpers.cjs').cavernUrl(process.env.CAVERN_TEST_URL || 'http://127.0.0.1:5197/')
 async function run() {
   await fs.mkdir(root, { recursive: true })
   const browser = await chromium.launch({ channel: process.env.CAVERN_BROWSER_CHANNEL, args: ['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist'] })

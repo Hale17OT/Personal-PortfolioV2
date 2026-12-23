@@ -62,6 +62,7 @@ async function run() {
     }
     browser = await chromium.launch(process.env.CAVERN_BROWSER_CHANNEL
       ? { channel: process.env.CAVERN_BROWSER_CHANNEL, args: ['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist'] } : {})
+    url = require('./cavern-test-helpers.cjs').cavernUrl(url)
     for (const viewport of viewports) await captureStations(browser, url, viewport)
     console.log(`Station screenshots saved in ${path.resolve(output)}`)
   } finally {

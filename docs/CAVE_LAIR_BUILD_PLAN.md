@@ -17,10 +17,10 @@ Initial quantities guide production. Validate density in the first rendered comp
 | Kit | New assets | Production notes |
 |---|---|---|
 | Cavern | 1 asymmetrical chamber, 3 recesses, overhang, fissure, stream, pool, 6 rock clusters, 4 stalactite groups, roots and moss | Sculpt large rock planes first. Use wetness near water, dry fractured stone above. No constructed room shell. |
-| Workshop | Slab desk, root shelves, ingredient bench, cauldron tripod, hearth, stool, rope ladder, hanging herb rack | Give each station a distinct silhouette and signs of use. Leave landing space for moving props. |
+| Workshop | Slab desk, root shelves, ingredient bench, cauldron tripod, hearth, rope ladder, hanging herb rack | Give each station a distinct silhouette and signs of use. Leave landing space for moving props. |
 | Library | 8 spine families, 3 open page spreads, 2 flying book rigs, 3 airborne quills, inkwell, letters, loose sheets, sealing wax | Separate covers, page blocks and turning leaves. Animate lift, bank, landing and the flex of a writing feather. |
 | Trinkets | 6 bottle shapes, 4 stoppers, bowls, mortar, charms, specimen jars, brass tools, keys, candle stubs, dried plants | Cluster by activity. Decorative objects stay quiet when the pointer passes over them. |
-| Familiars | Lantern moths, ink-tailed cave newt, small blind fox with luminous ears | Moths circle the spring. Newt climbs the bench. Fox sleeps and pricks up its ears as a relic rises. Use distinct rigs and staggered idle cycles. |
+| Familiars | Lantern moths, ink-tailed cave newt, small blind fox with luminous ears | Moths circle the spring and the newt climbs the bench. The fox sleeps by the fire and pricks up its ears as relics rise. Touch it or press Wake the fox to start one walk, or an in-place yawn with reduced motion. |
 | Magic | Ember bed, steam, liquid surface, ripples, ink trails, glow spores, droplets, contact shadows | Create scalable effects. No full-screen flashes or effects that obscure text. |
 | Reading and playback | New parchment, carved rollers, hero feather, ink mask, playback controls, posters, video captions, CV layout | Keep body text selectable. Use a separate high-detail quill for the writing sequence. |
 | Identity and sound | Original wordmark, icons, typography, focus marks, cave water, page turns, scratching nib, bubbling and chimes | Start silent. Add sound only after opt-in. Record asset source, rights, export size and fallback. |
@@ -32,11 +32,11 @@ Each row has one permanent ID shared by its relic, ingredient, text, URL and res
 | Destination | Relic and location | Ingredient | Brew color and result |
 |---|---|---|---|
 | Movn Platform | A tiny walking house on the desk | Wayroot | Amber · project film |
-| ShopTR | A purse with a revolving coin clasp on the bench | Merchant's Mint | Jade · project film |
+| ShopTR | A purse with a revolving coin clasp on the hearth stones | Merchant's Mint | Jade · project film |
 | Safety Checklist | A folded brass bird on the herb rack | Skyfeather | Sky blue · project film |
 | Power Platform Portfolio | Linked rune tiles in a wall niche | Conflux Salt | Violet · project film |
 | Folder Icon Generator | A miniature cabinet of shifting enamel tabs on a shelf | Prism Flakes | Coral · project film |
-| PowerCanvas | A brush that paints in midair above the desk | Living Pigment | Magenta · project film |
+| PowerCanvas | A worn pigment brush in the brass desk pot | Living Pigment | Magenta · project film |
 | NINTH | A nine-faceted prediction stone beside the spring | Ninth Star Dust | Indigo · sports analytics film |
 | CV | A wax-sealed folio on the writing slab | Archive Bark | Gold · accessible CV and download |
 | Experience | A knotted cord of guild tokens on a root hook | Memory Resin | Copper · verified work timeline |

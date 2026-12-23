@@ -4,6 +4,7 @@ import { HERO, SOCIALS } from '../../src/data/content'
 import { asset, hstack, destinationIds, profile, relicNames, studies } from '../content'
 import { illuminate } from './lamp'
 import { paused, reduced, lightweight, systemReduced, inventorySection, modeHref, switchMode } from '../mode'
+import { prewarmOnIntent } from '../prewarm'
 import { relicSvg } from '../relicDrawings'
 import mouth from './mouth.svg?raw'
 import Film from './Film.vue'
@@ -45,6 +46,8 @@ const art = Object.fromEntries(
 const header = ref<HTMLElement>()
 const pinned = ref(false)
 const target = ref('top')
+// The cavern opens on the room, or on a project whose notes are open on screen.
+const reading = ref('')
 const film = ref('')
 let lamp: ReturnType<typeof illuminate> | undefined
 watch(paused, (value) => lamp?.settle(value))
@@ -52,10 +55,16 @@ watch(paused, (value) => lamp?.settle(value))
 function readPosition() {
   pinned.value = (header.value?.getBoundingClientRect().bottom ?? Infinity) <= 68
   const line = Math.min(innerHeight * 0.34, 230)
-  const current = [...document.querySelectorAll('article details[open]')].find((details) => {
+  const open = [...document.querySelectorAll('article details[open]')]
+  const current = open.find((details) => {
     const box = details.getBoundingClientRect()
     return box.top <= line && box.bottom > line
   })
+  const visible = current ?? open.find((details) => {
+    const box = details.getBoundingClientRect()
+    return box.top < innerHeight - 40 && box.bottom > 68
+  })
+  reading.value = visible?.parentElement?.id ?? ''
   if (current) {
     target.value = current.parentElement!.id
     return
@@ -89,6 +98,7 @@ function followHash() {
   else section.scrollIntoView()
   readPosition()
   target.value = id
+  if (entry) reading.value = id
 }
 
 function toggle(event: Event, id: string) {
@@ -96,7 +106,7 @@ function toggle(event: Event, id: string) {
   if (printing || entry.open === restored.get(entry)) return
   if (!entry.open && film.value === id) film.value = ''
   if (entry.open) {
-    target.value = id
+    target.value = reading.value = id
     if (inventorySection(location.hash) !== id) history.replaceState(history.state, '', '#' + id)
   } else {
     readPosition()
@@ -108,6 +118,7 @@ function toggle(event: Event, id: string) {
 }
 
 function enter(event: MouseEvent) {
+  prewarmOnIntent()
   if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   event.preventDefault()
   const link = event.currentTarget as HTMLAnchorElement
@@ -118,7 +129,7 @@ function enter(event: MouseEvent) {
     { ...history.state, inventory: { expanded, y: scrollY, ending: link.classList.contains('ending') } },
     '',
   )
-  link.href = modeHref('cavern', target.value)
+  link.href = modeHref('cavern', reading.value)
   lamp?.suspend(true)
   void switchMode('cavern', link).finally(() => lamp?.suspend(false))
 }
@@ -224,7 +235,8 @@ onBeforeUnmount(() => {
         <a v-for="title in sections" :key="title" :href="'#' + title.toLowerCase()">{{ title }}</a>
       </nav>
       <div class="travel" :class="{ pinned }">
-        <a data-lamp class="mouth" :href="modeHref('cavern', target)" @click="enter">
+        <a data-lamp class="mouth" :href="modeHref('cavern', reading)" @click="enter"
+          @pointerenter="prewarmOnIntent" @focus="prewarmOnIntent" @pointerdown="prewarmOnIntent">
           <span v-html="mouth"></span><span>Enter the cavern</span>
         </a>
         <button
@@ -398,7 +410,8 @@ onBeforeUnmount(() => {
     </section>
   </main>
   <footer>
-    <a class="ending" data-lamp :href="modeHref('cavern', target)" @click="enter">
+    <a class="ending" data-lamp :href="modeHref('cavern', reading)" @click="enter"
+      @pointerenter="prewarmOnIntent" @focus="prewarmOnIntent" @pointerdown="prewarmOnIntent">
       <span v-html="ending"></span>Enter the cavern
     </a>
     <a href="#top">Back to top</a>

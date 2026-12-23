@@ -11,7 +11,26 @@ export function fit(width: number, height: number) {
   return { single, count, w, h: (w * 17) / 12, x: (width - w * count) / 2, y: (height - (w * 17) / 12) / 2 }
 }
 
+// The lectern and the two reader layouts use fixed sizes. Keep at most
+// both sides of each, never any of the page text or illustrations.
+const blanks = new Map<string, HTMLCanvasElement>()
 export function paper(canvas: HTMLCanvasElement, left: boolean) {
+  const key = canvas.width + 'x' + canvas.height + left
+  let blank = blanks.get(key)
+  if (!blank) {
+    blank = document.createElement('canvas')
+    blank.width = canvas.width
+    blank.height = canvas.height
+    paintBlank(blank, left)
+    if (blanks.size === 6) blanks.delete(blanks.keys().next().value!)
+    blanks.set(key, blank)
+  }
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(blank, 0, 0)
+  return ctx
+}
+
+function paintBlank(canvas: HTMLCanvasElement, left: boolean) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!,
     w = canvas.width,
     h = canvas.height
@@ -60,7 +79,7 @@ export async function imprint(canvas: HTMLCanvasElement, el: HTMLElement, left: 
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(copy.outerHTML)
     await image.decode()
   }
-  if (!el.isConnected || !el.offsetWidth) return
+  if (!el.isConnected || !el.offsetWidth) return false
   const ctx = paper(canvas, left)
   const box = el.getBoundingClientRect()
   ctx.save()
@@ -123,4 +142,5 @@ export async function imprint(canvas: HTMLCanvasElement, el: HTMLElement, left: 
     for (let x = r.left; x < r.right; x += 4) ctx.fillRect(x - box.left, r.top - box.top, 1.5, 1.5)
   }
   ctx.restore()
+  return true
 }

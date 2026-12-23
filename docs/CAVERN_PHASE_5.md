@@ -7,11 +7,11 @@ Phase 5 completes the nine destinations in the approved Archivist cavern. The or
 | Destination | Room object and home | Ingredient and result |
 | --- | --- | --- |
 | Movn Platform | Walking house on the desk | Wayroot · amber film and case study |
-| ShopTR | Leather purse with a brass coin clasp on the bench | Merchant’s Mint · jade film and case study |
+| ShopTR | Leather purse with a brass coin clasp on the stones by the hearth | Merchant’s Mint · jade film and case study |
 | Safety Checklist | Folded brass bird on the herb rack | Skyfeather · blue film and case study |
 | Power Platform Portfolio | Linked slate rune tiles in a wall niche | Conflux Salt · violet film and case study |
 | Folder Icon Generator | Cabinet with enamel tabs on a library shelf | Prism Flakes · coral film and case study |
-| PowerCanvas | Brush and suspended pigment above the desk | Living Pigment · magenta film and case study |
+| PowerCanvas | Worn pigment brush in the brass desk pot | Living Pigment · magenta film and case study |
 | NINTH | Nine-faced mineral beside the spring | Ninth Star Dust · indigo film and sports analytics case study |
 | CV | Wax-sealed folio on the writing slab | Archive Bark · gold CV and PDF |
 | Experience | Cord of guild tokens on a root hook | Memory Resin · copper work timeline |
