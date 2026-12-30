@@ -37,26 +37,25 @@ Scroll headings also take the cavern's voice. Facts stay plain. Boring mode keep
 
 ## 2. The CV
 
-Source of truth: `Hallelujah_Abdissa_Software_Engineer_2026-12-23.pdf`, now copied to `cavern-public/` and `public/` as `Hallelujah-Abdissa-CV.pdf`. Where older copy disagrees, the CV wins. Never invent. Do not put the phone number in page text. NINTH copy never uses gambling words, and NINTH gets **no** repository link, because its public README uses them.
+Source of truth: `Hallelujah_Abdissa_Full_Stack_Software_Engineer_2026-12-30.pdf`, now copied to `cavern-public/` and `public/` as `Hallelujah-Abdissa-CV.pdf`. Where older copy disagrees, the CV wins. Never invent. Do not put the phone number in page text. NINTH copy never uses gambling words, and NINTH gets **no** repository link, because its public README uses them.
 
-- **Role everywhere:** Software Engineer. Also in page metadata, the no-script page and the masthead.
-- **Profile:** "Software engineer with over two and a half years of experience building web and mobile applications, from the database to the screens people use. I work mainly in TypeScript, Vue, Node.js and PostgreSQL. In 2026 I built and launched a live product on my own while working as a developer on a company team. I like roles that cover many parts of a product."
-- **Availability:** "Looking for a full-time remote position from January 2027."
+- **Role everywhere:** Full-Stack Software Engineer, with the focus line "AI Integration & Automation" in the boring-mode masthead and the no-script page. Also in page metadata, the no-script page and the masthead.
+- **Profile:** "Full-stack software engineer with over two and a half years of experience building web and mobile applications in TypeScript, Vue, Node.js and PostgreSQL. Takes products from first requirements to launch and support, builds AI features into live software, and automates business processes with Power Automate."
 - **Location:** Addis Ababa, Ethiopia (UTC+3). Fluent English. List no other languages, as on the CV.
 - **Experience,** in this order, with the CV's own bullets:
-  1. Freelance Software Developer, MOVN (movnbids.com), April 2026 to present
-  2. Junior Developer, Vision Vertex Solutions, July 2025 to December 2026
-  3. Software Consultant, contract, Eaglepoint AI, March 2026 to January 2027
+  1. Freelance Software Engineer, MOVN (movnbids.com), freelance, April 2026 to Present
+  2. Junior Developer, Vision Vertex Solutions, full-time, July 2025 to December 2026
+  3. Software Consultant, contract, Eaglepoint AI, March 2026 to Present
   4. Software Development Intern, Ethiopian Airlines, July 2024 to June 2025
   The Ethiopian Shipping and Logistics internship is not on the CV: remove it.
 - **Education:** BSc in Software Engineering, Addis Ababa Science and Technology University, 2025.
 - **Certification:** Microsoft Certified: Power Platform Functional Consultant Associate (PL-200), 2026, ID FB7DBB252DD8EB82. This fills `PROFILE.credentials`.
-- **Skills:** exactly the CV's three groups (Languages; Web and mobile; Data and tools), replacing the five expertise groups.
-- **Movn project:** role "Sole developer", and work the CV's facts into its problem, decisions and delivery: over 200 API routes, AI price quotes that refer to similar completed jobs with a rules-based fallback, photo and document intake, Stripe, contract signing, calendar sync, role-based access. Keep the display name "Movn Platform".
+- **Skills:** exactly the CV's six groups (Languages; Frontend and mobile; Backend; Databases; AI and automation; Testing and tools), replacing the five expertise groups.
+- **Movn project:** role "Sole developer", and work the CV's facts into its problem, decisions and delivery: more than 180 API endpoints, AI price quotes that refer to similar completed jobs with a backup quote engine, the mobile app, photo and document intake, Stripe, contract signing, calendar sync, role-based access. Keep the display name "Movn Platform".
 - **Power Platform project:** add ROUTE (document approval) and Spend Plan Tracker (budget requests), both in active use.
-- **NINTH project:** lead with "A baseball forecasting app with a Python model service, an Express API and a Vue interface."
-- **Hstack (new project):** "I use Hstack to run coding agents. It splits up a task, chooses a model for each step, has a second model review the work and waits for my approval. A React dashboard replays each run to show where it failed." Link https://github.com/Hale17OT/Hstack. It has no film. Its object is the **brass armillary** already standing on the writing desk: many rings, one hand.
-- Correct any other sentence that contradicts the CV, including the profile introduction and `contactNote`.
+- **NINTH project:** lead with "A baseball forecasting application with models trained on over 19,000 games, served through a Python service and an Express API."
+- **Hstack (new project):** "Workflow system for coordinating AI coding agents. It splits a task into steps, assigns a model to each one, and requires a second review and human approval before work is accepted." Link https://github.com/Hale17OT/Hstack. It has no film. Its object is the **brass armillary** already standing on the writing desk: many rings, one hand.
+- Correct any other sentence that contradicts the CV, including the profile introduction.
 
 `cavern/content.ts` exports Hstack separately from `studies`, because relic, bottle and film arrays are indexed 0 to 8:
 

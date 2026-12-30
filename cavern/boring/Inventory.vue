@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
       <h1 id="about" :aria-label="name.join(' ')">
         <span class="signature" :data-ink="name.join('\n')">{{ name[0] }}<br />{{ name[1] }}</span>
       </h1>
-      <p class="role">{{ HERO.role }}</p>
+      <p class="role">{{ HERO.role }}<span>{{ HERO.focus }}</span></p>
       <div class="intro">
         <p v-for="sentence in sentences" :key="sentence">{{ sentence }}</p>
       </div>
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
             <path d="M3 14H45V42H3Z M3 14L24 3 45 14 24 30Z M3 42L19 26M45 42L29 26" />
           </svg>
         </h2>
-        <p>{{ profile.availability }}</p>
+        <p>{{ profile.based }}</p>
         <div class="links">
           <a :href="email">{{ HERO.email }}</a>
           <a v-for="(social, i) in SOCIALS.slice(0, 3)" :key="social.href" :href="social.href">{{

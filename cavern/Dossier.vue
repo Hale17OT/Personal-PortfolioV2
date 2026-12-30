@@ -32,7 +32,7 @@ const object = computed(() => props.route === relicRoute(hstack.id) ? hstack.obj
     <LetteredTitle id="scroll-title" :text="destinationNames[selection]" />
     <template v-if="destinationIds[selection]==='cv'">
       <p class="project-summary">{{profile.summary}}</p>
-      <p>{{profile.based}}<br>{{profile.availability}}</p>
+      <p>{{profile.based}}</p>
       <p><a :href="asset('Hallelujah-Abdissa-CV.pdf')" download>Download CV</a></p>
       <h3>Schooling</h3>
       <p v-for="entry in profile.education" :key="entry.school"><strong>{{entry.degree}}</strong><br>{{entry.school}} · {{entry.period}}</p>
@@ -58,15 +58,13 @@ const object = computed(() => props.route === relicRoute(hstack.id) ? hstack.obj
   <template v-else-if="route==='contact'">
     <p class="rubric">Correspondence</p>
     <LetteredTitle id="scroll-title" text="Get in touch" />
-    <p class="project-summary">{{profile.contactNote}}</p>
-    <p>{{profile.based}}</p>
+    <p class="project-summary">{{profile.based}}</p>
     <h3>Services</h3>
     <p v-for="service in profile.services" :key="service.title"><strong>{{service.title}}</strong><br>{{service.description}}</p>
   </template>
   <template v-else>
     <LetteredTitle id="scroll-title" text="Hallelujah Abdissa" />
     <p class="project-summary">{{profile.summary}}</p>
-    <p>{{profile.introDetail}}</p>
     <h3>The maker’s creed</h3>
     <p>{{profile.philosophy.body}}</p>
     <ul><li v-for="value in profile.philosophy.values" :key="value">{{value}}</li></ul>

@@ -6,7 +6,7 @@ export const movn = {
   name: 'Movn Platform',
   role: 'Sole developer',
   summary: 'A moving company needed a single workflow from the first quote to the final payment.',
-  body: 'I built the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026.',
+  body: 'I built the website, CRM, booking system and mobile app of a US moving company. It has served over 100 customers since launching in mid 2026.',
   url: 'https://movnbids.com/',
 } as const
 
@@ -17,7 +17,7 @@ export const projects = [
   { id: 'power-platform', name: 'Power Platform Portfolio', detail: 'Power Apps, automation flows, Power BI dashboards, and SharePoint for enterprise clients.' },
   { id: 'folder-icon-generator', name: 'Folder Icon Generator', detail: 'Export images as Windows and macOS folder icons in the browser.', url: 'https://github.com/Hale17OT/Folder-Icon-Generator' },
   { id: 'power-canvas', name: 'PowerCanvas', detail: 'Turn declarative project files into explainable Power Platform delivery plans.' },
-  { id: 'ninth', name: 'NINTH', detail: 'A baseball forecasting app with a Python model service, an Express API and a Vue interface.' },
+  { id: 'ninth', name: 'NINTH', detail: 'A baseball forecasting application with models trained on over 19,000 games.' },
 ] as const
 
 export const destinationIds = [...projects.map(project=>project.id),'cv','experience'] as const

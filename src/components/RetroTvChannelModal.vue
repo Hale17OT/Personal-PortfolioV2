@@ -348,7 +348,6 @@ onBeforeUnmount(() => {
                   </h1>
                   <p class="hero-role">Software engineer · Power Platform consultant</p>
                   <p class="hero-intro">{{ PROFILE.intro }}</p>
-                  <p class="hero-intro hero-intro-secondary">{{ PROFILE.introDetail }}</p>
 
                   <div class="hero-actions">
                     <a class="btn btn-primary" :href="emailLink">Start a conversation <span aria-hidden="true">↗</span></a>
@@ -360,7 +359,6 @@ onBeforeUnmount(() => {
 
                   <div class="hero-meta">
                     <span><b>BASED</b> {{ PROFILE.based }}</span>
-                    <span><b>STATUS</b> {{ PROFILE.availability }}</span>
                   </div>
                 </div>
 
@@ -648,7 +646,6 @@ onBeforeUnmount(() => {
                 <div>
                   <p class="section-kicker">START A CONVERSATION</p>
                   <h3>Tell me what the workflow actually does.</h3>
-                  <p>{{ PROFILE.contactNote }}</p>
                 </div>
                 <div class="contact-actions">
                   <a class="btn btn-primary contact-email" :href="emailLink">{{ HERO.email }} <span aria-hidden="true">↗</span></a>

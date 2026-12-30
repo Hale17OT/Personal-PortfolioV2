@@ -70,7 +70,7 @@ async function inventory(browser) {
   assert.equal(await p.locator('#hstack button,#hstack video,#ninth a[href*=github]').count(), 0)
   assert.equal(await p.locator('#hstack a[href="https://github.com/Hale17OT/Hstack"]').count(), 1)
   assert.equal(await p.locator('#experience .medal').count(), 4)
-  assert.equal(await p.locator('#expertise details').count(), 3)
+  assert.equal(await p.locator('#expertise details').count(), 6)
   assert.match(await p.locator('#education').innerText(), /FB7DBB252DD8EB82/)
   assert.equal(await href(p), '#hstack')
   assert.equal(await p.locator('.still').getAttribute('aria-checked'), 'true')

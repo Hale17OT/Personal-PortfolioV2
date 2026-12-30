@@ -223,7 +223,6 @@ export interface ResumeRelicData {
   readonly role: string;
   readonly location: string;
   readonly based: string;
-  readonly availability: string;
   readonly email: string;
   readonly statement: string;
   readonly summary: string;
@@ -260,11 +259,8 @@ export const EXPERIENCE_SECTION_NAV: readonly ExperienceSectionNavItem[] = [
 
 export interface ExperienceRelicData {
   readonly intro: string;
-  readonly introDetail: string;
   readonly summary: string;
   readonly based: string;
-  readonly availability: string;
-  readonly contactNote: string;
   readonly cvHref: string;
   readonly email: string;
   readonly sections: readonly ExperienceSectionNavItem[];
@@ -478,7 +474,6 @@ const RESUME_RELIC_DATA: ResumeRelicData = {
   role: HERO.role,
   location: HERO.location,
   based: PROFILE.based,
-  availability: PROFILE.availability,
   email: HERO.email,
   statement: HERO.statement,
   summary: PROFILE.summary,
@@ -492,11 +487,8 @@ const RESUME_RELIC_DATA: ResumeRelicData = {
 
 const EXPERIENCE_RELIC_DATA: ExperienceRelicData = {
   intro: PROFILE.intro,
-  introDetail: PROFILE.introDetail,
   summary: PROFILE.summary,
   based: PROFILE.based,
-  availability: PROFILE.availability,
-  contactNote: PROFILE.contactNote,
   cvHref: HERO.cvHref,
   email: HERO.email,
   sections: EXPERIENCE_SECTION_NAV,

@@ -66,8 +66,8 @@ export const PROJECTS: Project[] = [
     role: 'Sole developer',
     timeline: 'Ongoing',
     swatch: 'var(--purple)',
-    lede: 'The website, CRM and booking system of a US moving company.',
-    body: 'Movn has served over 100 customers since launching in mid 2026. Its Vue 3 website and CRM share a TypeScript and Express API with over 200 routes backed by PostgreSQL. The booking workflow supports Stripe deposits and final payments, online contract signing, Google Calendar sync and role-based access for staff and contractors.',
+    lede: 'The website, CRM, booking system and mobile app of a US moving company.',
+    body: 'Movn has served over 100 customers since launching in mid 2026. Its Vue 3 website and CRM share a TypeScript and Express API with more than 180 endpoints on PostgreSQL. Of about 150 AI price quotes so far, most are used unchanged and the rest usually land within 14% of the final price. Stripe has processed about 200 deposits and final payments. Over 100 automated tests back the platform, including Playwright tests that follow a quote from the website to the CRM.',
     stack: ['Vue 3', 'TypeScript', 'Express', 'PostgreSQL', 'OpenAI API', 'Stripe API'],
     span: 'tall',
     shape: 'circle',
@@ -118,7 +118,7 @@ export const PROJECTS: Project[] = [
     timeline: 'Client work across multiple engagements',
     swatch: 'var(--yellow)',
     lede: 'Production Power Apps, automation flows, BI dashboards, and SharePoint structures — built end-to-end for enterprise clients.',
-    body: 'At Vision Vertex Solutions I handled most of the work on ROUTE, a document approval system, and supported Spend Plan Tracker for budget requests. Both are in active use. My work covered approval routing, document handling, interface design and database management.',
+    body: 'At Vision Vertex Solutions I developed most of ROUTE, a document approval system, and contributed to Spend Plan Tracker for budget requests. Both are in active use in an office of more than 60 employees. I automated approval order, SharePoint permissions and meeting scheduling, and designed the Power Apps screens and the Dataverse database behind ROUTE.',
     stack: ['Power Apps', 'Power Automate', 'Power BI', 'SharePoint', 'Power FX', 'Dataverse'],
     span: 'wide',
     shape: 'sun',
@@ -168,9 +168,9 @@ export const PROJECTS: Project[] = [
     role: 'Creator & Engineer',
     timeline: 'Ongoing',
     swatch: '#58b9a0',
-    lede: 'A baseball forecasting app with a Python model service, an Express API and a Vue interface.',
-    body: 'A baseball forecasting app with a Python model service, an Express API and a Vue interface. NINTH brings schedules, live scores, team standings, player profiles, and matchup analysis into a responsive multi-sport workspace. MLB is its most developed implementation, with live box scores, play-by-play, pitcher workload, and season comparisons. A Python model service combines official statistics and historical features with calibrated projections. Model Lab exposes chronological evaluation and feature contributions so the reasoning behind a projection can be examined. Football, NFL, basketball, and esports workspaces extend the same approach.',
-    stack: ['Vue 3', 'TypeScript', 'Express', 'Python', 'LightGBM', 'Chart.js', 'MLB StatsAPI'],
+    lede: 'A baseball forecasting application with models trained on over 19,000 games, served through a Python service and an Express API.',
+    body: 'A baseball forecasting application with models trained on over 19,000 games, served through a Python service and an Express API. More than 300 automated tests cover it, and GitHub Actions runs the build and core checks on every pull request. NINTH brings schedules, live scores, team standings, player profiles, and matchup analysis into a responsive multi-sport workspace. MLB is its most developed implementation, with live box scores, play-by-play, pitcher workload, and season comparisons. A Python model service combines official statistics and historical features with calibrated projections. Model Lab exposes chronological evaluation and feature contributions so the reasoning behind a projection can be examined. Football, NFL, basketball, and esports workspaces extend the same approach.',
+    stack: ['Vue 3', 'TypeScript', 'Express', 'PostgreSQL', 'Python', 'scikit-learn', 'LightGBM', 'Chart.js', 'MLB StatsAPI'],
     span: 'wide',
     shape: 'circle',
     link: 'Independent project · Sports analytics',
@@ -185,8 +185,11 @@ for (const project of PROJECTS) {
 
 const cvSkills = [
   { title: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'C#', 'SQL'] },
-  { title: 'Web and mobile', items: ['Vue 3', 'React', 'Node.js', 'Express', '.NET', 'Flutter'] },
-  { title: 'Data and tools', items: ['PostgreSQL', 'Docker', 'Git', 'Playwright', 'OpenAI API', 'Stripe API', 'Power Apps', 'Power Automate'] },
+  { title: 'Frontend and mobile', items: ['Vue 3', 'React', 'Next.js', 'Tailwind CSS', 'Flutter'] },
+  { title: 'Backend', items: ['Node.js', 'Express', '.NET', 'REST APIs', 'Stripe API', 'Google Calendar API'] },
+  { title: 'Databases', items: ['PostgreSQL', 'Microsoft Dataverse'] },
+  { title: 'AI and automation', items: ['OpenAI API', 'structured outputs', 'image and document extraction', 'scikit-learn', 'LightGBM', 'Power Automate', 'Power Apps'] },
+  { title: 'Testing and tools', items: ['Playwright', 'Git', 'GitHub Actions', 'Docker', 'Vercel', 'Railway'] },
 ];
 
 export const SKILLS: SkillGroup[] = cvSkills.map(group => ({ ...group, swatch: 'var(--green)' }));
@@ -196,20 +199,19 @@ export const hstack = {
   name: 'Hstack',
   object: 'Brass armillary',
   role: 'Developer',
-  detail: 'The tool I use to run coding agents.',
+  detail: 'A workflow system for coordinating AI coding agents.',
   problem: 'When several agents work on one task, I need to keep track of their work and decide what to accept.',
   decisions: [
-    'Hstack splits up a task and chooses a model for each step.',
-    'It has a second model review the work.',
-    'It waits for my approval.',
+    'It splits a task into steps and assigns a model to each one.',
+    'It requires a second review before work is accepted.',
+    'It also requires human approval.',
   ],
-  delivery: 'A React dashboard replays each run to show where it failed.',
-  stack: ['TypeScript', 'React', 'Node.js'],
+  delivery: 'A dashboard replays each run and shows where it failed.',
+  stack: ['React', 'Node.js', 'SQLite'],
   href: 'https://github.com/Hale17OT/Hstack',
 } as const;
 
-const cvProfile = 'Software engineer with over two and a half years of experience building web and mobile applications, from the database to the screens people use. I work mainly in TypeScript, Vue, Node.js and PostgreSQL. In 2026 I built and launched a live product on my own while working as a developer on a company team. I like roles that cover many parts of a product.';
-const cvAvailability = 'Looking for a full-time remote position from January 2027.';
+const cvProfile = 'Full-stack software engineer with over two and a half years of experience building web and mobile applications in TypeScript, Vue, Node.js and PostgreSQL. Takes products from first requirements to launch and support, builds AI features into live software, and automates business processes with Power Automate.';
 const cvLocation = 'Addis Ababa, Ethiopia (UTC+3)';
 
 export const SOCIALS: SocialLink[] = [
@@ -221,10 +223,10 @@ export const SOCIALS: SocialLink[] = [
 
 export const HERO = {
   name: 'Hallelujah Abdissa',
-  role: 'Software Engineer',
+  role: 'Full-Stack Software Engineer',
+  focus: 'AI Integration & Automation',
   location: cvLocation,
   statement: cvProfile,
-  available: true,
   email: 'haleabdissa17@gmail.com',
   cvHref: '/Hallelujah-Abdissa-CV.pdf',
 } as const;
@@ -280,10 +282,8 @@ export interface ServiceItem {
 
 export const PROFILE = {
   intro: cvProfile,
-  introDetail: cvAvailability,
   summary: cvProfile,
   based: cvLocation,
-  availability: cvAvailability,
   languages: [{ name: 'English', level: 'Fluent' }],
   quickFacts: [
     { label: 'Current', value: 'Sole developer, MOVN' },
@@ -294,12 +294,12 @@ export const PROFILE = {
   selectedWork: [
     {
       projectId: 'movn',
-      problem: 'A US moving company needed a website, CRM and booking system to handle quotes, customer intake and move operations.',
+      problem: 'A US moving company needed a website, CRM, booking system and mobile app to handle quotes, customer intake and move operations.',
       decisions: [
-        'Built the customer site and staff CRM in Vue 3, with over 200 TypeScript and Express API routes backed by PostgreSQL.',
-        'Recalibrated AI quotes to refer to similar completed jobs. A rules-based calculator takes over on failure or when a quote falls outside set limits, and staff can revise the estimate by chat.',
+        'Built the customer site and staff CRM in Vue 3, on a TypeScript and Express API with more than 180 endpoints and PostgreSQL.',
+        'Engineered AI price quotes that use similar completed jobs as a reference. When the AI is unavailable, a backup engine takes the middle price of up to three of the closest completed moves.',
         'Used the OpenAI API to list furniture from photos and fill in delivery forms from uploaded documents.',
-        'Added Stripe deposits and final payments, online contract signing, Google Calendar sync and role-based access for staff and contractors.',
+        'Added Stripe deposits and final payments, online contract signing, Google Calendar sync and role-based access.',
       ],
     },
     {
@@ -307,7 +307,7 @@ export const PROFILE = {
       problem:
         'Enterprise teams needed working business systems — not a collection of disconnected low-code demos.',
       decisions: [
-        'Built most of ROUTE for document approvals and supported Spend Plan Tracker for budget requests',
+        'Developed most of ROUTE for document approvals and contributed to Spend Plan Tracker for budget requests',
         'Power Automate flows for approval order, SharePoint permissions and meeting scheduling',
         'Dataverse and SharePoint structures sized for real usage',
         'Power BI dashboards that make operational data actionable',
@@ -387,47 +387,49 @@ export const PROFILE = {
   ],
   experience: [
     {
-      role: 'Freelance Software Developer',
+      role: 'Freelance Software Engineer',
       org: 'MOVN (movnbids.com)',
-      period: 'April 2026 to present',
+      period: 'Freelance · April 2026 to Present',
       summary: 'Full-stack development for a US moving company.',
       bullets: [
-        'Sole developer of the website, CRM and booking system of a US moving company. It has served over 100 customers since launching in mid 2026.',
-        'Built and maintain the customer website and staff CRM in Vue 3. The API is written in TypeScript with Express, has over 200 routes and uses PostgreSQL.',
-        'Added AI price quotes and recalibrated them after launch. Each one now refers to similar completed jobs, so new jobs inform later prices. A rules-based calculator takes over when the model fails or its price is outside set limits, and staff can revise the estimate by chat.',
-        "Made two intake tools with the OpenAI API: one lists the furniture in a customer's photo, the other fills in a delivery form from an uploaded document. Also added a website assistant for common questions.",
-        'Set up Stripe for deposits and final payments. Added online contract signing, Google Calendar sync and role-based access for staff and contractors.',
+        'Independently developed and launched a full-stack platform for a US moving company: customer website, staff CRM, booking system and mobile app. It has served over 100 customers since launching in mid 2026.',
+        'Designed and built a TypeScript and Express API with more than 180 endpoints on PostgreSQL, and its Vue 3 interfaces.',
+        'Engineered AI price quotes that use similar completed jobs as a reference. Of about 150 quotes so far, most are used unchanged and the rest usually land within 14% of the final price.',
+        'Built a backup quote engine for when the AI is unavailable. It takes the middle price of up to three of the closest completed moves, matched on item count, move size and local or long-distance route.',
+        'Integrated Stripe for deposits and final payments, with about 200 payments processed to date.',
+        "Developed two intake tools with the OpenAI API: one lists the furniture in a customer's photo, the other fills in a delivery form from an uploaded document.",
+        'Implemented online contract signing, Google Calendar sync and role-based access. Backed the platform with over 100 automated tests, including Playwright tests that follow a quote from the website to the CRM.',
       ],
       current: true,
     },
     {
       role: 'Junior Developer',
       org: 'Vision Vertex Solutions',
-      period: 'July 2025 to December 2026',
+      period: 'Full-time · July 2025 to December 2026',
       summary: 'Power Platform development for document approvals and budget requests.',
       bullets: [
-        'Joined as an intern and became a junior developer in November 2025. Handled most of the work on ROUTE, a document approval system, and supported Spend Plan Tracker for budget requests. Both are in active use.',
-        'In charge of approval routing, document handling, interface design and database management. Built Power Automate flows for approval order, SharePoint permissions and meeting scheduling.',
+        'Developed most of ROUTE, a document approval system, and contributed to Spend Plan Tracker for budget requests. Both are in active use in an office of more than 60 employees.',
+        'Automated approval order, SharePoint permissions and meeting scheduling with Power Automate, and designed the Power Apps screens and the Dataverse database behind ROUTE.',
+        'Led client meetings to define what each system needed to do. Joined as an intern and was promoted in November 2025.',
       ],
     },
     {
-      role: 'Software Consultant, contract',
+      role: 'Software Consultant',
       org: 'Eaglepoint AI',
-      period: 'March 2026 to January 2027',
+      period: 'Contract · March 2026 to Present',
       summary: 'Evaluation of AI coding agents and review of AI-written code.',
       bullets: [
-        'Completed over 150 evaluation tasks on AI coding agents. Began by writing the tests that agents were scored against and explaining where their code went wrong.',
-        'Now review AI-written code to assess whether a repository is eligible for use.',
+        'Completed over 150 evaluation tasks on AI coding agents, writing the tests they were scored against and explaining where their code failed. Now reviews AI-written code to decide whether a repository is eligible for use.',
       ],
       current: true,
     },
     {
       role: 'Software Development Intern',
       org: 'Ethiopian Airlines',
-      period: 'July 2024 to June 2025',
+      period: 'Internship · July 2024 to June 2025',
       summary: 'Flutter and .NET development for ground-crew checks.',
       bullets: [
-        'Worked on the Flutter screens and C# .NET backend of a system that tracks the checks ground crews must finish before an aircraft can land or take off. Presented it to more than 100 senior employees.',
+        'Developed Flutter screens and C# .NET backend features for a system that tracks the checks ground crews must finish before an aircraft can land or take off. Presented it to more than 100 senior employees.',
       ],
     },
   ] as ExperienceItem[],
@@ -490,7 +492,6 @@ export const PROFILE = {
       'Leave documentation that makes the system reproducible.',
     ],
   },
-  contactNote: cvAvailability,
 } as const;
 
 

@@ -7,7 +7,7 @@ async function start() {
   const boring = new URLSearchParams(location.search).get('mode') !== 'cavern'
   if (boring) {
     const description =
-      'Hallelujah Abdissa is a Software Engineer in Addis Ababa, Ethiopia (UTC+3), looking for a full-time remote position from January 2027.'
+      'Hallelujah Abdissa is a Full-Stack Software Engineer in Addis Ababa, Ethiopia (UTC+3), working in AI integration and automation.'
     document
       .querySelectorAll<HTMLMetaElement>(
         'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]',
@@ -25,7 +25,7 @@ async function start() {
     await reveal('boring')
     prewarmOnIdle()
   } else {
-    const title = 'Hallelujah Abdissa · Software Engineer · The Ink Cavern'
+    const title = 'Hallelujah Abdissa · Full-Stack Software Engineer · The Ink Cavern'
     document.title = title
     document
       .querySelectorAll<HTMLMetaElement>('meta[property="og:title"],meta[name="twitter:title"]')

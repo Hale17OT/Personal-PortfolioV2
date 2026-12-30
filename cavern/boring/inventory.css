@@ -134,6 +134,12 @@ header {
   font-size: 1.12rem;
   margin-top: 20px;
 }
+.role span {
+  display: block;
+  color: var(--quiet);
+  font-weight: 400;
+  font-size: 0.96rem;
+}
 .intro {
   margin: 14px 0 10px;
   text-wrap: pretty;
@@ -1187,7 +1193,7 @@ button {
       inset: -15px -12px;
     }
     .travel:not(.pinned) {
-      top: calc(min(30.58vw, 136.4px) + 43px);
+      top: calc(min(30.58vw, 136.4px) + 51px);
       width: 100%;
       display: flex;
       justify-content: space-between;
@@ -1232,7 +1238,8 @@ button {
       margin-bottom: 62px;
       min-height: 42px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      justify-content: center;
     }
     .intro {
       margin-top: 13px;

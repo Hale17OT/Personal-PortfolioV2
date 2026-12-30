@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
           </template>
           <template v-else-if="id === 'cv'">
             <p>{{ profile.summary }}</p>
-            <p><template v-if="!failed">{{ profile.availability }}<br /></template>{{ profile.based }}<br />Fluent English</p>
+            <p>{{ profile.based }}<br />Fluent English</p>
             <h3>Schooling</h3>
             <p v-for="entry in profile.education" :key="entry.school">{{ entry.degree }}<br />{{ entry.school }} · {{ entry.period }}</p>
             <h3>Certification</h3>
@@ -445,11 +445,11 @@ onBeforeUnmount(() => {
             </section>
           </div>
           <template v-else-if="id === 'about'">
-            <p>Hallelujah Abdissa<br />Software Engineer<br />{{ profile.based }}</p>
+            <p>Hallelujah Abdissa<br />Full-Stack Software Engineer<br />{{ profile.based }}</p>
             <p>{{ profile.summary }}</p>
           </template>
           <template v-else>
-            <p>{{ profile.availability }}</p>
+            <p>{{ profile.based }}</p>
             <address>
               <a href="mailto:haleabdissa17@gmail.com">haleabdissa17@gmail.com</a>
               <a href="https://github.com/Hale17OT">github.com/Hale17OT</a>
